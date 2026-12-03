@@ -12,7 +12,7 @@ Multi-format QR code generator with a web app, blog, CLI tool, and MCP server. B
 - **Style customization** -- Dot patterns, corner styles, colors, and logo embedding
 - **Multiple export formats** -- PNG, SVG, WEBP
 - **Blog** -- MDX-powered blog with syntax highlighting, table of contents, and JSON-LD schemas
-- **SEO** -- Per-route metadata, dynamic OG images, sitemap, and structured data
+- **SEO** -- Per-route metadata, OG images, sitemap, and structured data
 - **CLI** -- Generate vCard QR codes from the terminal
 - **MCP server** -- Expose QR generation to AI assistants via the Model Context Protocol (stdio + HTTP)
 

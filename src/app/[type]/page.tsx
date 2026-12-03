@@ -23,6 +23,13 @@ export async function generateMetadata({
     };
   }
 
+  const ogImage = {
+    url: `/og/${type}.png`,
+    width: 1200,
+    height: 630,
+    alt: "QR Code Generator",
+  };
+
   return {
     title: seo.title,
     description: seo.description,
@@ -34,10 +41,12 @@ export async function generateMetadata({
       title: seo.title,
       description: seo.description,
       url: getCanonicalURL(type),
+      images: [ogImage],
     },
     twitter: {
       title: seo.title,
       description: seo.description,
+      images: [ogImage],
     },
   };
 }
