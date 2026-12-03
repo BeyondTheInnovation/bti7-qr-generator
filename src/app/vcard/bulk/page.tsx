@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: "Bulk vCard QR Code Generator",
     description:
       "Generate QR codes for multiple contacts at once. Paste CSV or JSON data to create vCard QR codes in bulk.",
-    images: [{ url: "/vcard/opengraph.png", width: 1200, height: 630 }],
+    images: [{ url: "/vcard/opengraph-image.png", width: 1200, height: 630 }],
   },
 };
 
