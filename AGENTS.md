@@ -21,7 +21,7 @@ src/
   app/                 Routes: home and [type] generators, vcard (and bulk), blog, docs/mcp, policies
   components/          Page components; ui/ holds the shadcn primitives
   content/blog/        MDX posts
-  lib/                 QR generation, blog loading and ToC, OG image helper, coordinate parsing, cn()
+  lib/                 QR generation, blog loading and ToC, coordinate parsing, cn()
   qr-types.ts          QR types and encoders; vcard.ts and skins.ts are shared with the CLI and MCP
   seo.ts               Per-route SEO metadata
   mcp/                 Tool definitions (tools.ts), HTTP and stdio transports
@@ -53,6 +53,10 @@ bun run indexnow # Submit URLs to search engines after deploy
 - **Styling**: Tailwind v4 + CSS vars in `src/index.css`. Never hardcode colors — use theme vars
 - **CLI/MCP**: `src/cli` and `src/mcp/stdio.ts` run under Bun, import with `.ts` extensions and are excluded from tsconfig. `src/mcp/tools.ts` is shared by the stdio server and the Worker
 - **Tests**: `*.test.ts` files import from `bun:test` and are excluded from tsconfig, so the Next build never type-checks them
+
+## Share images
+
+Fixed share images are committed static assets, changed by replacing the file: `opengraph-image.png` beside the page for home, blog and vcard, and `public/og/<type>.png` for the other QR types (set in `src/app/[type]/page.tsx`). Only per-post cards (`src/app/blog/[slug]/opengraph-image.tsx`) are generated.
 
 ## Deployment
 
