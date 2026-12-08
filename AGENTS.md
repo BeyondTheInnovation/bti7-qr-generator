@@ -60,7 +60,7 @@ Fixed share images are committed static assets, changed by replacing the file: `
 
 ## Deployment
 
-Production is a static export served by a Cloudflare Worker, deployed from main. `DEPLOYMENT.md` has the Worker, URL rules and deploy steps.
+Production is a static export served by a Cloudflare Worker, deployed from `main`. `development` is the default branch and deploys nothing; a release is a pull request from `development` into `main`. `DEPLOYMENT.md` has the Worker, URL rules and deploy steps.
 
 <!-- >>> bti-os-project (managed by BTI OS — refresh with `bti sync`; edit app/public/onboarding/TEAM.md in the bti-os repo, not here) >>> -->
 <!-- bti-os-project: BTI7 · c40f00912894 · rendered 2026-11-01 -->
