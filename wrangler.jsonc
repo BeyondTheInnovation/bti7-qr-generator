@@ -8,7 +8,6 @@
   "preview_urls": false,
   "routes": [
     { "pattern": "qr.beyondtheinnovation.com", "custom_domain": true },
-    { "pattern": "qr.gamified.studio", "custom_domain": true },
   ],
   "assets": {
     "directory": "./out",

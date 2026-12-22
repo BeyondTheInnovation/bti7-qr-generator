@@ -8,7 +8,7 @@ The site is a static Next.js export served by a Cloudflare Worker, `bti7-qr-gene
 - **Branches**: `development` is the default branch and where work integrates; it deploys nothing. `main` is production and moves only with a release: a pull request from `development` into `main`, then a fast-forward of `main` to the release head once its checks pass. Verify and Security run on pull requests into `main` only.
 - **Build**: `bun install --frozen-lockfile && bun run build`, which writes the export to `out/`, including `_headers` and `_redirects` copied from `public/`.
 - **Deploy**: Workers Builds runs `bunx wrangler deploy` after the build on `main`. It uploads changed assets and the Worker.
-- **Domains**: `qr.beyondtheinnovation.com` and `qr.gamified.studio`, set as custom domains on the Worker.
+- **Domain**: `qr.beyondtheinnovation.com`, set as a custom domain on the Worker.
 - **Health**: `GET /` returns 200 with the generator page.
 - **Environment**: none. The app reads no environment variables at build time or at runtime, and the Worker has no secrets. A `NEXT_PUBLIC_*` variable added later is baked into the export at build time, so it belongs in the build environment.
 
