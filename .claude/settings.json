@@ -1,5 +1,10 @@
 {
   "env": {
     "OTEL_RESOURCE_ATTRIBUTES": "project=BTI7"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
   }
 }
