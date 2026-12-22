@@ -6,9 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
   "preview_urls": false,
-  "routes": [
-    { "pattern": "qr.beyondtheinnovation.com", "custom_domain": true },
-  ],
+  "routes": [{ "pattern": "qr.beyondtheinnovation.com", "custom_domain": true }],
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
