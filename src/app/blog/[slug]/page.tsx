@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import { getPost, getAllPosts } from "@/lib/blog";
 import { extractHeadings, slugify } from "@/lib/toc";
+import { extractFaq } from "@/lib/faq";
 import { BlogToC } from "@/components/BlogToC";
 import { BlogTag } from "@/components/BlogTag";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -289,29 +290,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     },
   };
 
-  // Pattern 1: ## heading + **Quick answer:**
-  const faqQAMatches = [...post.content.matchAll(/^##\s+(.+)\n+\*\*Quick answer:\*\*\s+(.+)/gm)];
-  const faqQAItems = faqQAMatches.map(([, question, answer]) => ({
-    "@type": "Question" as const,
-    name: question.trim(),
-    acceptedAnswer: { "@type": "Answer" as const, text: answer.trim() },
+  const faqItems = extractFaq(post.content).map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
   }));
-
-  // Pattern 2: ### Q: question + answer text
-  const faqQMatches = [...post.content.matchAll(/###\s+Q:\s+(.+)\n+([\s\S]+?)(?=\n###|\n##|$)/g)];
-  const faqQItems = faqQMatches.map(([, question, answer]) => ({
-    "@type": "Question" as const,
-    name: question.trim(),
-    acceptedAnswer: {
-      "@type": "Answer" as const,
-      text: answer.replace(/\*\*/g, "").trim().slice(0, 500),
-    },
-  }));
-
-  const allFaqItems = [...faqQAItems, ...faqQItems];
   const faqSchema =
-    allFaqItems.length > 0
-      ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: allFaqItems }
+    faqItems.length > 0
+      ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqItems }
       : null;
 
   return (
