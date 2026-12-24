@@ -14,7 +14,8 @@ Bun, Next.js static export served by a Cloudflare Worker, Tailwind 4 with theme 
 ## Conventions
 
 - `src/mcp/tools.ts` is shared by the stdio server (`bun run mcp`) and the Worker.
-- `src/cli` and `src/mcp/stdio.ts` run under Bun: import with `.ts` extensions. They and the `*.test.ts` files are excluded from tsconfig.
+- `src/cli` and `src/mcp/stdio.ts` run under Bun: import with `.ts` extensions.
+- `check-types` and `next build` type check every file, tests and scripts included.
 - Fixed share images are committed files, changed by replacing them: `opengraph-image.png` beside the page for home, blog and vcard, `public/og/<type>.png` for the other QR types. Only blog post cards are generated.
 
 ## Gotchas
