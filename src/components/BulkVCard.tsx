@@ -598,6 +598,7 @@ export default function BulkVCard() {
             zip.file(`${filename}.${format}`, blob);
           }
 
+          // Yield main thread every 10 contacts to allow GC and UI updates
           // Prevents canvas memory exhaustion on large batches
           if ((i + 1) % 10 === 0) {
             await new Promise((resolve) => setTimeout(resolve, 0));
