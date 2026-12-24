@@ -70,6 +70,11 @@ describe("encode", () => {
     ]);
   });
 
+  test("keeps a later end date when the end time is blank", () => {
+    expect(eventLines({ endDate: "2026-10-14" })).toContain("DTEND:20261014T000000");
+    expect(eventLines({ endDate: "2026-10-11" }).join()).not.toContain("DTEND");
+  });
+
   test.each([
     ["2026-10-10", "2026-10-12", "20261013"],
     ["2026-10-31", "", "20261101"],

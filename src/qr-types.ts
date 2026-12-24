@@ -194,7 +194,7 @@ function encodeEvent(data: EventData): string {
 
   const start = fmt(data.startDate, data.startTime, data.allDay);
   const endDate = data.endDate || data.startDate;
-  const hasEnd = data.allDay || data.endTime;
+  const hasEnd = data.allDay || data.endTime || endDate > data.startDate;
   const end = hasEnd && fmt(data.allDay ? dayAfter(endDate) : endDate, data.endTime, data.allDay);
   if (start) {
     if (data.allDay) {
