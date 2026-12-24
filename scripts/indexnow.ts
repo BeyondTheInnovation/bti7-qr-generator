@@ -1,9 +1,5 @@
 /**
- * Submit all site URLs to IndexNow.
  * Run after deploy: bun run indexnow
- *
- * IndexNow notifies Bing, Yandex, and (indirectly) other engines instantly.
- * Google picks it up via Bing's shared IndexNow pool.
  *
  * Docs: https://www.indexnow.org/documentation
  */

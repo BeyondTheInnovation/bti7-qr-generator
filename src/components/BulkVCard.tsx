@@ -22,8 +22,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 
-// ── QR Style ──
-
 interface QRStyle {
   dotColor: string;
   bgColor: string;
@@ -75,8 +73,6 @@ type InputMode = "csv" | "json";
 const MAX_CONTACTS = 500;
 const VISIBLE_CONTACTS = 20;
 
-// ── CSV columns ──
-
 const CSV_EXAMPLE = `firstName,lastName,prefix,suffix,org,title,phone,email,street,street2,city,state,zip,country,poBox,geo,url,note
 John,Doe,,Mr.,Acme Corp,Software Engineer,CELL:+1 234 567 8900,WORK:john@acme.com,123 Main St,,Dubai,Dubai,00000,UAE,,,https://acme.com,
 Jane,Smith,,Dr.,Acme Corp,CTO,CELL:+1 987 654 3210|WORK:+1 555 123 4567,WORK:jane@acme.com|HOME:jane@gmail.com,"Level 3, AI Campus",Innovation One,Dubai,Dubai,,UAE,,25.2070564;55.2759353,https://acme.com,`;
@@ -103,8 +99,6 @@ Rules:
 Output ONLY the CSV with headers, no markdown code blocks, no explanation. I need contacts for the following people:
 
 [LIST YOUR PEOPLE HERE]`;
-
-// ── JSON templates ──
 
 const JSON_EXAMPLE = `[
   {
@@ -451,8 +445,6 @@ function createQRInstance(data: string, style: QRStyle): QRCodeStyling {
   });
 }
 
-// ── Component ──
-
 export default function BulkVCard() {
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<InputMode>("csv");
@@ -472,7 +464,6 @@ export default function BulkVCard() {
   );
   const showAllContacts = expandedAtCount === contacts.length;
 
-  // Preview first contact
   const firstEncoded = useMemo(() => {
     if (contacts.length === 0) return "";
     return buildVCard(contacts[0]);
@@ -521,7 +512,6 @@ export default function BulkVCard() {
     return () => clearTimeout(timer);
   }, [firstEncoded, style]);
 
-  // Logo upload
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -536,21 +526,18 @@ export default function BulkVCard() {
 
   const removeLogo = () => setStyle((s) => ({ ...s, logo: "" }));
 
-  // Copy handlers
   const copyToClipboard = useCallback(async (text: string, type: "prompt" | "example") => {
     await navigator.clipboard.writeText(text);
     setCopied(type);
     setTimeout(() => setCopied(null), 2000);
   }, []);
 
-  // Mode switch — clear input when toggling
   const switchMode = (newMode: InputMode) => {
     if (newMode === mode) return;
     setInput("");
     setMode(newMode);
   };
 
-  // File upload handler
   const handleFileUpload = useCallback((file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -591,7 +578,6 @@ export default function BulkVCard() {
     [handleFileUpload],
   );
 
-  // Bulk download
   const downloadZip = useCallback(
     async (format: "png" | "svg") => {
       if (contacts.length === 0) return;
@@ -612,7 +598,6 @@ export default function BulkVCard() {
             zip.file(`${filename}.${format}`, blob);
           }
 
-          // Yield main thread every 10 contacts to allow GC and UI updates
           // Prevents canvas memory exhaustion on large batches
           if ((i + 1) % 10 === 0) {
             await new Promise((resolve) => setTimeout(resolve, 0));
@@ -637,7 +622,6 @@ export default function BulkVCard() {
     [contacts, style],
   );
 
-  // Download single preview
   const downloadPreview = (format: "png" | "svg") => {
     if (!qrCode.current || contacts.length === 0) return;
     const filename = getContactFilename(contacts[0], 0);
@@ -654,11 +638,8 @@ export default function BulkVCard() {
 
   return (
     <>
-      {/* Main grid: input | preview+style */}
       <div className="grid flex-1 min-h-0 lg:grid-cols-[1fr_360px]">
-        {/* ── Left: Input panel ── */}
         <div className="border-b border-border lg:border-b-0 lg:border-r border-border overflow-y-auto">
-          {/* Section header */}
           <div className="sticky top-0 z-10 bg-background border-b border-border px-6 py-4">
             <div className="flex items-center gap-2.5">
               <span className="text-lg" aria-hidden="true">
@@ -678,7 +659,6 @@ export default function BulkVCard() {
           </div>
 
           <div className="p-6 space-y-6">
-            {/* Format toggle */}
             <div className="flex items-center gap-1.5 p-1 rounded-lg bg-muted/50 w-fit">
               <button
                 onClick={() => switchMode("csv")}
@@ -702,7 +682,6 @@ export default function BulkVCard() {
               </button>
             </div>
 
-            {/* AI Prompt section */}
             <div className="space-y-3">
               <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 AI Prompt Template
@@ -740,7 +719,6 @@ export default function BulkVCard() {
 
             <div className="border-t border-dashed border-border" />
 
-            {/* Data Input */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -815,7 +793,6 @@ export default function BulkVCard() {
               )}
             </div>
 
-            {/* Validation feedback */}
             {(errors.length > 0 || contacts.length > 0) && (
               <div className="space-y-2">
                 {contacts.length > 0 && (
@@ -831,7 +808,6 @@ export default function BulkVCard() {
               </div>
             )}
 
-            {/* Contact list preview */}
             {contacts.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -883,9 +859,7 @@ export default function BulkVCard() {
           </div>
         </div>
 
-        {/* ── Right: Preview + Style + Download ── */}
         <div className="overflow-y-auto">
-          {/* QR Preview */}
           <div className="border-b border-border px-6 py-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Preview {contacts.length > 0 && `(${contacts[0].firstName || contacts[0].org})`}
@@ -920,7 +894,6 @@ export default function BulkVCard() {
             </div>
           </div>
 
-          {/* Bulk Download */}
           {contacts.length > 1 && (
             <div className="border-b border-border p-6">
               <div className="flex w-full gap-2">
@@ -957,14 +930,12 @@ export default function BulkVCard() {
             </div>
           )}
 
-          {/* Style Options */}
           <div className="border-b border-border px-6 py-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Style
             </p>
           </div>
 
-          {/* Colors */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-3">
             <div className="flex gap-4">
               <div className="flex-1 space-y-1.5">
@@ -1005,7 +976,6 @@ export default function BulkVCard() {
             </label>
           </div>
 
-          {/* Dot Pattern */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Dot Pattern</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -1023,7 +993,6 @@ export default function BulkVCard() {
             </div>
           </div>
 
-          {/* Corner Square */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Corner Square</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -1041,7 +1010,6 @@ export default function BulkVCard() {
             </div>
           </div>
 
-          {/* Corner Dot */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Corner Dot</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -1059,7 +1027,6 @@ export default function BulkVCard() {
             </div>
           </div>
 
-          {/* Background Rounding */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">Frame Rounding</Label>
@@ -1076,7 +1043,6 @@ export default function BulkVCard() {
             />
           </div>
 
-          {/* Logo */}
           <div className="border-b border-border px-6 py-4 space-y-3">
             <Label className="text-xs text-muted-foreground">Center Logo</Label>
             {style.logo ? (
@@ -1139,7 +1105,6 @@ export default function BulkVCard() {
             )}
           </div>
 
-          {/* Raw vCard preview */}
           {firstEncoded && (
             <div className="px-6 py-4">
               <details>

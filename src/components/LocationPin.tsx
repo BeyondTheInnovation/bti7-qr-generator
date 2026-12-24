@@ -14,7 +14,6 @@ interface Props {
 type Status = "idle" | "resolving" | "pinned" | "error";
 
 export default function LocationPin({ value, onChange }: Props) {
-  // Local input state only used while user is actively typing/editing
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
   const [resolving, setResolving] = useState(false);
@@ -33,7 +32,6 @@ export default function LocationPin({ value, onChange }: Props) {
 
       setError("");
 
-      // If it's a short link, resolve it first
       if (isShortMapLink(trimmed)) {
         setResolving(true);
         try {
@@ -52,7 +50,6 @@ export default function LocationPin({ value, onChange }: Props) {
         return;
       }
 
-      // Try direct parse (full Google Maps URL or raw coords)
       const coords = parseCoordinates(trimmed);
       if (coords) {
         onChange(toVCardGeo(coords.lat, coords.lng));

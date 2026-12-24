@@ -20,7 +20,7 @@ export function acceptsMarkdown(accept: string | null): boolean {
   return false;
 }
 
-/** The markdown twin and canonical URL of a page path. Trailing slashes are left to the assets redirect. */
+/** Trailing slashes are left to the assets redirect. */
 export function markdownTarget(pathname: string): { markdown: string; canonical: string } {
   if (pathname === "/") return { markdown: "/index.md", canonical: `${SITE_URL}/` };
   return { markdown: `${pathname}.md`, canonical: `${SITE_URL}${pathname}` };

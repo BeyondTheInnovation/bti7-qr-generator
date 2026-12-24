@@ -21,22 +21,16 @@ export interface Address {
 }
 
 export interface VCardData {
-  // Name
   firstName: string;
   lastName: string;
   prefix: string;
   suffix: string;
-  // Organization
   org: string;
   title: string;
-  // Contact
   phones: PhoneEntry[];
   emails: EmailEntry[];
-  // Addresses
   addresses: Address[];
-  // Web
   url: string;
-  // Notes
   note: string;
 }
 
@@ -68,11 +62,7 @@ export function createEmptyAddress(): Address {
   };
 }
 
-/**
- * Escape special characters in vCard values per RFC 6350.
- * Semicolons, commas, and backslashes must be escaped.
- * Newlines become literal \n.
- */
+/** Escapes per RFC 6350. */
 function escapeValue(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
@@ -82,14 +72,8 @@ function escapeValue(value: string): string {
 }
 
 /**
- * Build a vCard 3.0 string from form data.
- *
  * Address handling follows RFC 2426 § 3.2.1:
  *   ADR;TYPE=type:PO Box;Extended Address;Street;City;Region;Postal Code;Country
- *
- * This is the part tec-it gets wrong — they often swap fields or
- * collapse the 7-component structure. We keep each field in its
- * correct positional slot.
  */
 export function buildVCard(data: VCardData): string {
   const lines: string[] = [];
@@ -112,32 +96,26 @@ export function buildVCard(data: VCardData): string {
     lines.push(`FN:${escapeValue(fullName)}`);
   }
 
-  // ORG
   if (data.org) {
     lines.push(`ORG:${escapeValue(data.org)}`);
   }
 
-  // TITLE
   if (data.title) {
     lines.push(`TITLE:${escapeValue(data.title)}`);
   }
 
-  // TEL entries
   for (const phone of data.phones) {
     if (phone.value.trim()) {
       lines.push(`TEL;TYPE=${phone.type}:${phone.value.trim()}`);
     }
   }
 
-  // EMAIL entries
   for (const email of data.emails) {
     if (email.value.trim()) {
       lines.push(`EMAIL;TYPE=${email.type}:${email.value.trim()}`);
     }
   }
 
-  // ADR entries — the critical part
-  // Format: ADR;TYPE=x:PO Box;Extended Addr;Street;City;State;ZIP;Country
   for (const addr of data.addresses) {
     const hasContent = [
       addr.poBox,
@@ -153,15 +131,14 @@ export function buildVCard(data: VCardData): string {
       const components = [
         escapeValue(addr.poBox.trim()),
         escapeValue(addr.street2.trim()), // Extended Address (apt, suite, etc.)
-        escapeValue(addr.street.trim()), // Street
-        escapeValue(addr.city.trim()), // Locality
-        escapeValue(addr.state.trim()), // Region
-        escapeValue(addr.zip.trim()), // Postal Code
-        escapeValue(addr.country.trim()), // Country
+        escapeValue(addr.street.trim()),
+        escapeValue(addr.city.trim()),
+        escapeValue(addr.state.trim()),
+        escapeValue(addr.zip.trim()),
+        escapeValue(addr.country.trim()),
       ];
       lines.push(`ADR;TYPE=${addr.type}:${components.join(";")}`);
 
-      // Also add a LABEL for display purposes
       const labelParts = [
         addr.street.trim(),
         addr.street2.trim(),
@@ -172,24 +149,20 @@ export function buildVCard(data: VCardData): string {
         lines.push(`LABEL;TYPE=${addr.type}:${escapeValue(labelParts.join("\n"))}`);
       }
 
-      // GEO for precise map pin
       if (addr.geo) {
         lines.push(`GEO:${addr.geo}`);
       }
     }
   }
 
-  // URL
   if (data.url) {
     lines.push(`URL:${data.url.trim()}`);
   }
 
-  // NOTE
   if (data.note) {
     lines.push(`NOTE:${escapeValue(data.note)}`);
   }
 
-  // REV — timestamp
   lines.push(`REV:${new Date().toISOString().replace(/[-:]/g, "").split(".")[0]}Z`);
 
   lines.push("END:VCARD");

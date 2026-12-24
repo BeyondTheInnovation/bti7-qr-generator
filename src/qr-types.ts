@@ -1,8 +1,4 @@
-// All QR code type encoders — each takes form data and returns raw string for QR encoding
-
 import { type VCardData, buildVCard, hasMinimumData } from "./vcard";
-
-// ── Type definitions ──
 
 export type QRType =
   | "url"
@@ -35,8 +31,6 @@ export const QR_TYPES: QRTypeConfig[] = [
   { id: "mecard", label: "MeCard", icon: "🪪", description: "Compact contact" },
   { id: "x-profile", label: "X / Twitter", icon: "𝕏", description: "Profile link" },
 ];
-
-// ── Form data types ──
 
 export interface URLData {
   url: string;
@@ -94,8 +88,6 @@ export interface XProfileData {
   username: string;
 }
 
-// ── Default values ──
-
 export const defaults: Record<QRType, unknown> = {
   url: { url: "" } as URLData,
   text: { text: "" } as TextData,
@@ -126,8 +118,6 @@ export const defaults: Record<QRType, unknown> = {
   } as MeCardData,
   "x-profile": { username: "" } as XProfileData,
 };
-
-// ── Encoders ──
 
 function encodeURL(data: URLData): string {
   let url = data.url.trim();
@@ -217,8 +207,6 @@ function encodeXProfile(data: XProfileData): string {
   const username = data.username.trim().replace(/^@/, "");
   return `https://x.com/${username}`;
 }
-
-// ── Main encode function ──
 
 export function encode(type: QRType, data: unknown, vcardData?: VCardData): string {
   switch (type) {

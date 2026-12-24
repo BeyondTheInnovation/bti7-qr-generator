@@ -49,8 +49,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-// ── QR Style ──
-
 interface QRGradient {
   type: "linear" | "radial";
   rotation?: number;
@@ -64,7 +62,7 @@ interface QRStyle {
   dotType: DotType;
   cornerSquareType: CornerSquareType;
   cornerDotType: CornerDotType;
-  bgRound: number; // 0 to 1 — background border radius
+  bgRound: number; // 0 to 1
   logo: string; // base64 data URL or empty
   logoSize: number; // 0.2 to 0.5
   logoMargin: number;
@@ -104,8 +102,6 @@ const cornerDotTypes: { label: string; value: CornerDotType }[] = [
   { label: "Square", value: "square" },
   { label: "Dot", value: "dot" },
 ];
-
-// ── Skins ──
 
 type SkinRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
@@ -159,7 +155,6 @@ const RARITY_STYLES: Record<
 };
 
 const QR_SKINS: QRSkin[] = [
-  // ── Common ──
   {
     id: "classic",
     name: "Classic",
@@ -204,7 +199,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "square",
     bgRound: 0,
   },
-  // ── Uncommon ──
   {
     id: "classy",
     name: "Classy",
@@ -238,7 +232,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "dot",
     bgRound: 0.2,
   },
-  // ── Rare ──
   {
     id: "bronze",
     name: "Bronze",
@@ -281,7 +274,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "dot",
     bgRound: 0.15,
   },
-  // ── Epic ──
   {
     id: "silver",
     name: "Silver",
@@ -340,7 +332,6 @@ const QR_SKINS: QRSkin[] = [
       ],
     },
   },
-  // ── Legendary ──
   {
     id: "gold",
     name: "Gold",
@@ -380,7 +371,6 @@ function SkinPreview({ skin }: { skin: QRSkin }) {
   const c = s / g;
   const r = c * 0.38;
 
-  // Simplified QR-like pattern
   const cells = [
     [1, 1, 1, 0, 1, 1, 1],
     [1, 0, 1, 0, 1, 0, 1],
@@ -448,8 +438,6 @@ function SkinPreview({ skin }: { skin: QRSkin }) {
   );
 }
 
-// ── App ──
-
 export default function QRGenerator({ type }: { type?: string }) {
   const activeType = (type && QR_TYPES.some((t) => t.id === type) ? type : "url") as QRType;
   const seo = getSEO(type);
@@ -470,7 +458,6 @@ export default function QRGenerator({ type }: { type?: string }) {
   const qrRef = useRef<HTMLDivElement>(null);
   const qrCode = useRef<QRCodeStyling | null>(null);
 
-  // Reset scroll on route change
   useEffect(() => {
     if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
     setScrolled(false); // eslint-disable-line react-hooks/set-state-in-effect
@@ -497,7 +484,7 @@ export default function QRGenerator({ type }: { type?: string }) {
     }
   }, [activeType, currentData, vcardData]);
 
-  // Render QR — recreate instance on every change for reliable updates
+  // Recreate the instance on every change for reliable updates
   useEffect(() => {
     if (!qrRef.current) return;
     const timer = setTimeout(() => {
@@ -546,7 +533,6 @@ export default function QRGenerator({ type }: { type?: string }) {
     return () => clearTimeout(timer);
   }, [encoded, ready, style]);
 
-  // Logo file handler (5MB max)
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -582,7 +568,6 @@ export default function QRGenerator({ type }: { type?: string }) {
     }));
   };
 
-  // Wrap manual style edits to deselect active skin
   const tweakStyle = (updater: (s: QRStyle) => QRStyle) => {
     setActiveSkin(null);
     setStyle(updater);
@@ -600,7 +585,6 @@ export default function QRGenerator({ type }: { type?: string }) {
     qrCode.current.download({ name: `qr_${activeType}`, extension: format });
   };
 
-  // ── vCard helpers ──
   const updateVCard = (field: keyof VCardData, value: string) =>
     setVcardData((prev) => ({ ...prev, [field]: value }));
 
@@ -632,13 +616,9 @@ export default function QRGenerator({ type }: { type?: string }) {
       return { ...prev, addresses };
     });
 
-  // ── Render ──
-
   return (
     <>
-      {/* Main grid: nav | form | preview */}
       <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr_300px]">
-        {/* ── Left: Type navigation (fixed, no scroll on desktop) ── */}
         <nav
           className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto"
           aria-label="QR code types"
@@ -665,13 +645,11 @@ export default function QRGenerator({ type }: { type?: string }) {
           </div>
         </nav>
 
-        {/* ── Center: Form panel (only scrollable area) ── */}
         <div
           ref={formScrollRef}
           onScroll={handleFormScroll}
           className="border-b border-border lg:border-b-0 lg:border-r border-border overflow-y-auto relative"
         >
-          {/* Sticky form header — collapses description on scroll */}
           <div className="sticky top-0 z-10 bg-background border-b border-border px-6 py-4 transition-all duration-200">
             <div className="flex items-center gap-2.5">
               <span className="text-lg" aria-hidden="true">
@@ -694,7 +672,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Form content */}
           <div className="p-6">
             {activeType === "url" && (
               <URLForm data={formData.url as URLData} onChange={(d) => updateForm("url", d)} />
@@ -796,9 +773,7 @@ export default function QRGenerator({ type }: { type?: string }) {
           </div>
         </div>
 
-        {/* ── Right: Preview + Style (fixed, own scroll) ── */}
         <div className="overflow-y-auto">
-          {/* QR Preview — sticky so it stays visible while scrolling style options */}
           <div className="sticky top-0 z-10 bg-background">
             <div className="border-b border-border px-6 py-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -830,7 +805,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* ── Skins Belt ── */}
           <div className="border-b border-border px-6 py-3 space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Skins
@@ -867,14 +841,12 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Style Options */}
           <div className="border-b border-border px-6 py-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Style
             </p>
           </div>
 
-          {/* Colors */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-3">
             <div className="flex gap-4">
               <div className="flex-1 space-y-1.5">
@@ -917,7 +889,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </label>
           </div>
 
-          {/* Dot Pattern */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Dot Pattern</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -935,7 +906,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Corner Square */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Corner Square</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -953,7 +923,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Corner Dot */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <Label className="text-xs text-muted-foreground">Corner Dot</Label>
             <div className="flex flex-wrap gap-1.5">
@@ -971,7 +940,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Background Rounding */}
           <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
             <div className="flex items-center justify-between">
               <Label className="text-xs text-muted-foreground">Frame Rounding</Label>
@@ -988,7 +956,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             />
           </div>
 
-          {/* Logo */}
           <div className="border-b border-border px-6 py-4 space-y-3">
             <Label className="text-xs text-muted-foreground">Center Logo</Label>
             {style.logo ? (
@@ -1051,7 +1018,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             )}
           </div>
 
-          {/* Raw output */}
           {ready && encoded && (
             <div className="px-6 py-4">
               <details>
@@ -1069,8 +1035,6 @@ export default function QRGenerator({ type }: { type?: string }) {
     </>
   );
 }
-
-// ── Simple type forms ──
 
 function URLForm({ data, onChange }: { data: URLData; onChange: (d: Partial<URLData>) => void }) {
   return (
@@ -1462,8 +1426,6 @@ function XProfileForm({
   );
 }
 
-// ── vCard Form (full featured) ──
-
 interface VCardFormProps {
   data: VCardData;
   updateField: (field: keyof VCardData, value: string) => void;
@@ -1495,7 +1457,6 @@ function VCardForm({
 }: VCardFormProps) {
   return (
     <div>
-      {/* Name */}
       <div className="pb-5">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-3">
           Name
@@ -1540,7 +1501,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Organization */}
       <div className="py-5">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-3">
           Organization
@@ -1567,7 +1527,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Phones */}
       <div className="py-5 space-y-3">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Phone</h3>
         {data.phones.map((phone, i) => (
@@ -1608,7 +1567,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Emails */}
       <div className="py-5 space-y-3">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Email</h3>
         {data.emails.map((email, i) => (
@@ -1648,7 +1606,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Addresses */}
       <div className="py-5 space-y-4">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Addresses
@@ -1675,7 +1632,6 @@ function VCardForm({
               </Button>
             </div>
 
-            {/* Address search with autocomplete */}
             <div className="space-y-2">
               <Label>Search Address</Label>
               <AddressSearch onSelect={(fields) => setAddressFields(i, fields)} />
@@ -1757,7 +1713,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Web & Notes */}
       <div className="pt-5 space-y-4">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Web & Notes
