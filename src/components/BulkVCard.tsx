@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { isTooLong } from "@/lib/too-long";
 import { Slider } from "@/components/ui/slider";
 
 // ── QR Style ──
@@ -465,6 +466,7 @@ export default function BulkVCard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedAtCount, setExpandedAtCount] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [tooLongContent, setTooLongContent] = useState<string | null>(null);
 
   const { contacts, errors } = useMemo(
     () => (mode === "csv" ? parseCSVContacts(input) : parseJSONContacts(input)),
@@ -477,6 +479,11 @@ export default function BulkVCard() {
     if (contacts.length === 0) return "";
     return buildVCard(contacts[0]);
   }, [contacts]);
+  const previewTooLong = firstEncoded === tooLongContent;
+  const [lastZip, setLastZip] = useState<{ contacts: typeof contacts; leftOut: string[] } | null>(
+    null,
+  );
+  const leftOut = lastZip?.contacts === contacts ? lastZip.leftOut : [];
 
   useEffect(() => {
     if (!firstEncoded) {
@@ -514,8 +521,12 @@ export default function BulkVCard() {
         });
         el.innerHTML = "";
         qrCode.current.append(el);
+        setTooLongContent(null);
       } catch (e) {
         console.warn("QR render failed:", e);
+        el.innerHTML = "";
+        qrCode.current = null;
+        setTooLongContent(isTooLong(e) ? firstEncoded : null);
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -597,14 +608,25 @@ export default function BulkVCard() {
       if (contacts.length === 0) return;
       setGenerating(format);
       setProgress({ current: 0, total: contacts.length });
+      setLastZip(null);
 
       try {
+        const tooLong: string[] = [];
         const zip = new JSZip();
 
         for (let i = 0; i < contacts.length; i++) {
           setProgress({ current: i + 1, total: contacts.length });
           const vcard = buildVCard(contacts[i]);
-          const qr = createQRInstance(vcard, style);
+          let qr: QRCodeStyling;
+          try {
+            qr = createQRInstance(vcard, style);
+          } catch (e) {
+            if (!isTooLong(e)) throw e;
+            const { firstName, lastName, org } = contacts[i];
+            const name = [firstName, lastName].filter(Boolean).join(" ") || org;
+            tooLong.push(`Contact ${i + 1} (${name})`);
+            continue;
+          }
 
           const blob = await qr.getRawData(format);
           if (blob) {
@@ -619,11 +641,14 @@ export default function BulkVCard() {
           }
         }
 
+        setLastZip({ contacts, leftOut: tooLong });
+        if (tooLong.length === contacts.length) return;
+
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `vcard_qr_codes_${contacts.length}_${format}.zip`;
+        a.download = `vcard_qr_codes_${contacts.length - tooLong.length}_${format}.zip`;
         a.click();
         URL.revokeObjectURL(url);
       } catch (e) {
@@ -901,17 +926,28 @@ export default function BulkVCard() {
                 ) : (
                   <div ref={qrRef} />
                 )}
+                {previewTooLong && (
+                  <p role="alert" className="px-4 text-center text-sm text-destructive">
+                    Too long for a QR code. Shorten this contact
+                    {style.logo && " or remove the logo"}.
+                  </p>
+                )}
               </div>
 
               {contacts.length > 0 && (
                 <div className="flex w-full gap-2">
-                  <Button className="flex-1" onClick={() => downloadPreview("png")}>
+                  <Button
+                    className="flex-1"
+                    onClick={() => downloadPreview("png")}
+                    disabled={previewTooLong}
+                  >
                     Download PNG
                   </Button>
                   <Button
                     variant="outline"
                     className="flex-1"
                     onClick={() => downloadPreview("svg")}
+                    disabled={previewTooLong}
                   >
                     Download SVG
                   </Button>
@@ -952,6 +988,14 @@ export default function BulkVCard() {
                     className="h-full bg-foreground transition-all duration-300"
                     style={{ width: `${(progress.current / progress.total) * 100}%` }}
                   />
+                </div>
+              )}
+              {leftOut.length > 0 && (
+                <div role="alert" className="mt-3 space-y-2 text-xs text-destructive">
+                  <p>Too long for a QR code, left out of the ZIP:</p>
+                  {leftOut.map((contact) => (
+                    <p key={contact}>{contact}</p>
+                  ))}
                 </div>
               )}
             </div>
