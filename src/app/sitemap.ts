@@ -18,7 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ? new Date(posts[0].updatedDate ?? posts[0].date)
     : new Date();
 
-  // QR type pages
   const qrTypes = [
     "url",
     "vcard",

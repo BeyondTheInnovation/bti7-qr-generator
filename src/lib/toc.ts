@@ -21,7 +21,6 @@ export function extractHeadings(content: string): TocHeading[] {
     const level = match[1].length as 2 | 3;
     const raw = match[2].trim();
 
-    // FAQ-style questions are too long for the ToC
     if (raw.startsWith("Q: ")) continue;
 
     // Strip markdown formatting so text/ID matches rendered MDX output

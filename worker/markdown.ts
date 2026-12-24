@@ -4,7 +4,6 @@ interface Assets {
   fetch(request: Request): Promise<Response>;
 }
 
-/** True when the Accept header lists `text/markdown` with q > 0 (RFC 9110 quality values). */
 export function acceptsMarkdown(accept: string | null): boolean {
   if (!accept) return false;
   for (const entry of accept.split(",")) {
@@ -20,17 +19,11 @@ export function acceptsMarkdown(accept: string | null): boolean {
   return false;
 }
 
-/** Trailing slashes are left to the assets redirect. */
 export function markdownTarget(pathname: string): { markdown: string; canonical: string } {
   if (pathname === "/") return { markdown: "/index.md", canonical: `${SITE_URL}/` };
   return { markdown: `${pathname}.md`, canonical: `${SITE_URL}${pathname}` };
 }
 
-/**
- * Serves a page as markdown when the client asks for it and the twin exists,
- * otherwise as HTML advertising the twin. A missing twin falls through to the
- * HTML response rather than a 404.
- */
 export async function negotiate(request: Request, assets: Assets): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname.endsWith(".md") || (pathname.endsWith("/") && pathname !== "/")) {

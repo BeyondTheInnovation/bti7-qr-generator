@@ -155,8 +155,6 @@ Output ONLY the JSON array, no markdown, no explanation. I need contacts for the
 
 [LIST YOUR PEOPLE HERE]`;
 
-// ── CSV Parser ──
-
 function parseCSVLine(line: string): string[] {
   const fields: string[] = [];
   let current = "";
@@ -166,7 +164,6 @@ function parseCSVLine(line: string): string[] {
     const ch = line[i];
     if (inQuotes) {
       if (ch === '"') {
-        // Check for escaped quote ("")
         if (i + 1 < line.length && line[i + 1] === '"') {
           current += '"';
           i++;
@@ -198,7 +195,6 @@ function parsePhoneField(raw: string): PhoneEntry[] {
     .map((part) => {
       const trimmed = part.trim();
       const colonIdx = trimmed.indexOf(":");
-      // Check if before the colon is a known phone type
       if (colonIdx > 0) {
         const maybeType = trimmed.slice(0, colonIdx).toUpperCase();
         if (["CELL", "WORK", "HOME", "FAX"].includes(maybeType)) {
@@ -236,12 +232,10 @@ function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: string[
     .map((l) => l.replace(/\r$/, ""));
   if (lines.length < 2) return { contacts: [], errors: [] };
 
-  // Parse header
   const headers = parseCSVLine(lines[0]).map((h) => h.trim().toLowerCase());
   const colMap = new Map<string, number>();
   headers.forEach((h, i) => colMap.set(h, i));
 
-  // Check for required columns
   const hasNameCols = colMap.has("firstname") || colMap.has("lastname") || colMap.has("org");
   if (!hasNameCols) {
     return {
@@ -258,7 +252,7 @@ function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: string[
 
   const contacts: VCardData[] = [];
   for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue; // skip empty lines
+    if (!lines[i].trim()) continue;
 
     const fields = parseCSVLine(lines[i]);
 
@@ -319,8 +313,6 @@ function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: string[
 
   return { contacts, errors };
 }
-
-// ── JSON Parser ──
 
 function parseJSONContacts(json: string): { contacts: VCardData[]; errors: string[] } {
   const errors: string[] = [];
@@ -400,8 +392,6 @@ function parseJSONContacts(json: string): { contacts: VCardData[]; errors: strin
 
   return { contacts, errors };
 }
-
-// ── Helpers ──
 
 function sanitizeFilename(name: string): string {
   return name

@@ -5,7 +5,7 @@ export interface PageSEO {
   h1: string;
   keywords: string;
   useCase: string;
-  output: string; // what happens when scanned
+  output: string;
 }
 
 const BASE_URL = "https://qr.beyondtheinnovation.com";

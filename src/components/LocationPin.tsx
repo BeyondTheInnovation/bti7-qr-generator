@@ -7,7 +7,7 @@ import { MapPin, Check, Loader2, X } from "lucide-react";
 import { parseCoordinates, isShortMapLink, resolveShortLink, toVCardGeo } from "@/lib/geo";
 
 interface Props {
-  value: string; // current geo value ("lat;lng" or "")
+  value: string;
   onChange: (geo: string) => void;
 }
 

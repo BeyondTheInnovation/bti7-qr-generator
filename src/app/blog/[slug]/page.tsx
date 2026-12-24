@@ -59,8 +59,6 @@ export async function generateMetadata({
   };
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString("en-US", {
     day: "numeric",
@@ -193,7 +191,6 @@ const mdxComponents = {
     <CodeBlock {...props}>{children}</CodeBlock>
   ),
   code: ({ children, className, ...props }: React.HTMLAttributes<HTMLElement>) => {
-    // Fenced code blocks (inside <pre>) — has a language class from rehype-pretty-code
     if (className?.startsWith("language-")) {
       return (
         <code className={cn("font-mono text-[13px]", className)} {...props}>
@@ -271,7 +268,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     },
   };
 
-  // Pattern 1: ## heading + **Quick answer:**
   const faqQAMatches = [...post.content.matchAll(/^##\s+(.+)\n+\*\*Quick answer:\*\*\s+(.+)/gm)];
   const faqQAItems = faqQAMatches.map(([, question, answer]) => ({
     "@type": "Question" as const,
@@ -279,7 +275,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     acceptedAnswer: { "@type": "Answer" as const, text: answer.trim() },
   }));
 
-  // Pattern 2: ### Q: question + answer text
   const faqQMatches = [...post.content.matchAll(/###\s+Q:\s+(.+)\n+([\s\S]+?)(?=\n###|\n##|$)/g)];
   const faqQItems = faqQMatches.map(([, question, answer]) => ({
     "@type": "Question" as const,

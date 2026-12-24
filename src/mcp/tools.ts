@@ -92,10 +92,6 @@ const contactParams = {
   note: z.string().optional().describe("Additional notes"),
 };
 
-/**
- * Register all shared MCP tools on the given server instance.
- * These tools are used by both stdio (local) and HTTP (remote) transports.
- */
 export function registerTools(server: McpServer) {
   server.tool(
     "generate_vcard_qr",

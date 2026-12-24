@@ -8,7 +8,6 @@ import { createMcpServer } from "./tools.ts";
 
 const server = createMcpServer();
 
-// File-write tool only available in local/stdio mode (not remote)
 server.tool(
   "generate_vcard_qr_file",
   "Generate a QR code and save it to a file. Returns the file path.",

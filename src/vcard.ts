@@ -17,7 +17,7 @@ export interface Address {
   zip: string;
   country: string;
   poBox: string;
-  geo?: string; // "lat,lng" for precise location (vCard GEO field)
+  geo?: string;
 }
 
 export interface VCardData {
@@ -62,7 +62,6 @@ export function createEmptyAddress(): Address {
   };
 }
 
-/** Escapes per RFC 6350. */
 function escapeValue(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
@@ -71,10 +70,7 @@ function escapeValue(value: string): string {
     .replace(/\n/g, "\\n");
 }
 
-/**
- * Address handling follows RFC 2426 § 3.2.1:
- *   ADR;TYPE=type:PO Box;Extended Address;Street;City;Region;Postal Code;Country
- */
+/** RFC 2426 fixes the ADR order: PO Box;Extended Address;Street;City;Region;Postal Code;Country */
 export function buildVCard(data: VCardData): string {
   const lines: string[] = [];
 
@@ -88,7 +84,6 @@ export function buildVCard(data: VCardData): string {
   const suffix = escapeValue(data.suffix);
   lines.push(`N:${lastName};${firstName};;${prefix};${suffix}`);
 
-  // FN: Full display name
   const fullName = [data.prefix, data.firstName, data.lastName, data.suffix]
     .filter(Boolean)
     .join(" ");
@@ -130,7 +125,7 @@ export function buildVCard(data: VCardData): string {
     if (hasContent) {
       const components = [
         escapeValue(addr.poBox.trim()),
-        escapeValue(addr.street2.trim()), // Extended Address (apt, suite, etc.)
+        escapeValue(addr.street2.trim()),
         escapeValue(addr.street.trim()),
         escapeValue(addr.city.trim()),
         escapeValue(addr.state.trim()),

@@ -27,10 +27,6 @@ async function respond(req: Request): Promise<Response> {
   return transport.handleRequest(req);
 }
 
-/**
- * Serves the remote MCP endpoint statelessly: every request gets its own server and transport,
- * so no session survives between requests and any instance can answer.
- */
 export async function handleMcpRequest(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
   const response = await respond(req);

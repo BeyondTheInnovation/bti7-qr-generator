@@ -22,10 +22,6 @@ interface PhotonFeature {
   };
 }
 
-/**
- * Address search using Photon (Komoot) — free, no API key, OpenStreetMap-backed.
- * Returns structured address components + lat/lng for GEO field.
- */
 export default function AddressSearch({ onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhotonFeature[]>([]);

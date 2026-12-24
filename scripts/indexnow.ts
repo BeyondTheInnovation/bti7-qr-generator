@@ -1,8 +1,4 @@
-/**
- * Run after deploy: bun run indexnow
- *
- * Docs: https://www.indexnow.org/documentation
- */
+// Run after deploy: bun run indexnow
 
 import fs from "fs";
 import path from "path";
@@ -25,7 +21,6 @@ function getBlogSlugs(): string[] {
 function buildUrlList(): string[] {
   const slugs = getBlogSlugs();
 
-  // QR type pages
   const qrTypes = [
     "url",
     "vcard",
@@ -39,7 +34,6 @@ function buildUrlList(): string[] {
     "x-profile",
   ];
 
-  // Static pages
   const staticPages = ["/vcard/bulk", "/docs/mcp", "/policies/privacy", "/policies/tos"];
 
   return [

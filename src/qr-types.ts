@@ -95,7 +95,7 @@ export const defaults: Record<QRType, unknown> = {
   sms: { phone: "", message: "" } as SMSData,
   email: { to: "", subject: "", body: "" } as EmailData,
   wifi: { ssid: "", password: "", encryption: "WPA", hidden: false } as WiFiData,
-  vcard: null, // uses VCardData from vcard.ts
+  vcard: null,
   event: {
     title: "",
     location: "",

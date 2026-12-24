@@ -189,7 +189,6 @@ figure[data-rehype-pretty-code-figure] code [data-line] {
   padding: 0 0.25rem;
 }
 
-/* Dual-theme toggle: show only the active theme */
 html:not(.dark) pre[data-theme="dark"],
 html:not(.dark) code[data-theme="dark"] {
   display: none;

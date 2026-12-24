@@ -62,9 +62,9 @@ interface QRStyle {
   dotType: DotType;
   cornerSquareType: CornerSquareType;
   cornerDotType: CornerDotType;
-  bgRound: number; // 0 to 1
-  logo: string; // base64 data URL or empty
-  logoSize: number; // 0.2 to 0.5
+  bgRound: number;
+  logo: string;
+  logoSize: number;
   logoMargin: number;
   dotGradient: QRGradient | null;
 }
@@ -484,7 +484,7 @@ export default function QRGenerator({ type }: { type?: string }) {
     }
   }, [activeType, currentData, vcardData]);
 
-  // Recreate the instance on every change for reliable updates
+  // QRCodeStyling.update() merges into the old options, so a removed gradient or logo would stay.
   useEffect(() => {
     if (!qrRef.current) return;
     const timer = setTimeout(() => {

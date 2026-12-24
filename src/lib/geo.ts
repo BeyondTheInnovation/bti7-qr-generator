@@ -1,13 +1,3 @@
-/**
- * Parse coordinates from various Google Maps URL formats or raw lat,lng input.
- *
- * Supported formats:
- *   - Raw coordinates: "25.2131, 55.2797" or "25.2131,55.2797"
- *   - Google Maps @lat,lng: https://www.google.com/maps/place/.../@25.2131,55.2797,...
- *   - Google Maps ?q=lat,lng: https://www.google.com/maps?q=25.2131,55.2797
- *   - Google Maps /dir/lat,lng: coordinates in path segments
- *   - Short links need server-side resolution first (maps.app.goo.gl/...)
- */
 export function parseCoordinates(input: string): { lat: number; lng: number } | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -47,9 +37,7 @@ export function parseCoordinates(input: string): { lat: number; lng: number } | 
       const lng = parseFloat(pathCoordMatch[2]);
       if (isValidCoord(lat, lng)) return { lat, lng };
     }
-  } catch {
-    // Not a URL — that's fine, we already tried raw coords above
-  }
+  } catch {}
 
   return null;
 }
@@ -74,16 +62,11 @@ export async function resolveShortLink(shortUrl: string): Promise<string> {
   return data.resolved;
 }
 
-/**
- * Format coordinates for display.
- */
 export function formatCoords(lat: number, lng: number): string {
   return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
 }
 
-/**
- * Format coordinates for vCard GEO field (lat;lng per RFC 2426).
- */
+/** RFC 2426 separates GEO with a semicolon, not a comma. */
 export function toVCardGeo(lat: number, lng: number): string {
   return `${lat};${lng}`;
 }
