@@ -86,13 +86,6 @@ export async function resolveShortLink(shortUrl: string): Promise<string> {
 }
 
 /**
- * Format coordinates for display.
- */
-export function formatCoords(lat: number, lng: number): string {
-  return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-}
-
-/**
  * Format coordinates for vCard GEO field (lat;lng per RFC 2426).
  */
 export function toVCardGeo(lat: number, lng: number): string {
