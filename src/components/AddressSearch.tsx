@@ -61,6 +61,10 @@ export default function AddressSearch({ onSelect }: Props) {
   }, []);
 
   const handleSelect = (feature: PhotonFeature) => {
+    clearTimeout(timerRef.current);
+    abortRef.current?.abort();
+    setLoading(false);
+
     const p = feature.properties;
     const [lng, lat] = feature.geometry.coordinates;
 
