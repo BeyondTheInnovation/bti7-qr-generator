@@ -4,7 +4,7 @@ import { resolve } from "path";
 import { z } from "zod";
 import { type VCardData } from "../vcard.ts";
 import { generateQRToFile } from "../lib/qr-generator.ts";
-import { createMcpServer } from "./tools.ts";
+import { createMcpServer, widthSchema } from "./tools.ts";
 
 const server = createMcpServer();
 
@@ -56,7 +56,7 @@ server.tool(
     url: z.string().optional().describe("Website URL"),
     note: z.string().optional().describe("Additional notes"),
     outputPath: z.string().describe("File path to save the QR code PNG"),
-    width: z.number().optional().default(800).describe("QR image width in pixels"),
+    width: widthSchema,
     darkColor: z.string().optional().default("#000000"),
     lightColor: z.string().optional().default("#ffffff"),
   },
