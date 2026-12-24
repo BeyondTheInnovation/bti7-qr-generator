@@ -100,7 +100,9 @@ describe("encode", () => {
       value.replace(/\\(.)/g, (_, escaped) => (escaped === "n" ? "\n" : escaped));
     const read = (line: string, field: string) => {
       expect(line).toStartWith(`${field}:`);
-      return unescape(line.slice(field.length + 1));
+      const value = line.slice(field.length + 1);
+      expect(value.replace(/\\./g, "")).not.toMatch(/[\\;,]/);
+      return unescape(value);
     };
     const withLineFeeds = (value: string) => value.replace(/\r\n?/g, "\n");
 
