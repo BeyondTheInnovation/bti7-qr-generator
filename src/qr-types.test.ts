@@ -1,5 +1,21 @@
 import { describe, expect, test } from "bun:test";
+import * as fc from "fast-check";
 import { encode, hasData } from "./qr-types";
+
+const event = {
+  title: "Launch",
+  location: "",
+  description: "",
+  startDate: "2026-10-11",
+  startTime: "09:30",
+  endDate: "",
+  endTime: "",
+  allDay: false,
+};
+
+function eventLines(changes: Partial<typeof event>): string[] {
+  return encode("event", { ...event, ...changes }).split("\r\n");
+}
 
 describe("encode", () => {
   test("adds https to a bare URL and keeps an explicit scheme", () => {
@@ -35,27 +51,69 @@ describe("encode", () => {
     expect(encode("x-profile", { username: "@jack" })).toBe("https://x.com/jack");
   });
 
-  test("formats timed and all-day calendar events", () => {
-    const base = { title: "Launch", location: "", description: "", endDate: "", endTime: "" };
-    expect(
-      encode("event", { ...base, startDate: "2026-10-11", startTime: "09:30", allDay: false }),
-    ).toBe(
-      [
-        "BEGIN:VEVENT",
-        "SUMMARY:Launch",
-        "DTSTART:20261011T093000",
-        "DTEND:20261011T000000",
-        "END:VEVENT",
-      ].join("\r\n"),
+  test("writes a timed event with the end that was given", () => {
+    expect(eventLines({ endDate: "2026-10-12", endTime: "10:15" })).toEqual([
+      "BEGIN:VEVENT",
+      "SUMMARY:Launch",
+      "DTSTART:20261011T093000",
+      "DTEND:20261012T101500",
+      "END:VEVENT",
+    ]);
+  });
+
+  test("leaves the end out of a timed event without an end time", () => {
+    expect(eventLines({})).toEqual([
+      "BEGIN:VEVENT",
+      "SUMMARY:Launch",
+      "DTSTART:20261011T093000",
+      "END:VEVENT",
+    ]);
+  });
+
+  test.each([
+    ["2026-10-10", "2026-10-12", "20261013"],
+    ["2026-10-31", "", "20261101"],
+    ["2026-12-30", "2026-12-31", "20270101"],
+    ["2026-02-28", "2026-02-28", "20260301"],
+    ["2028-02-28", "2028-02-28", "20280229"],
+  ])("ends an all-day event from %s to '%s' the day after its last day", (start, end, dtend) => {
+    expect(eventLines({ startDate: start, endDate: end, allDay: true })).toEqual([
+      "BEGIN:VEVENT",
+      "SUMMARY:Launch",
+      `DTSTART;VALUE=DATE:${start.replaceAll("-", "")}`,
+      `DTEND;VALUE=DATE:${dtend}`,
+      "END:VEVENT",
+    ]);
+  });
+
+  test("does not throw on an all-day date it cannot read", () => {
+    expect(() => eventLines({ startDate: "12026-10-11", allDay: true })).not.toThrow();
+  });
+
+  test("keeps event text on its own line and readable whatever it contains", () => {
+    const character = fc.oneof(
+      fc.constantFrom(..."\r\n\\;,:n"),
+      fc.string({ unit: "grapheme", minLength: 1, maxLength: 1 }),
     );
-    expect(encode("event", { ...base, startDate: "2026-10-11", startTime: "", allDay: true })).toBe(
-      [
-        "BEGIN:VEVENT",
-        "SUMMARY:Launch",
-        "DTSTART;VALUE=DATE:20261011",
-        "DTEND;VALUE=DATE:20261011",
-        "END:VEVENT",
-      ].join("\r\n"),
+    const text = fc.string({ unit: character, minLength: 1, maxLength: 20 });
+    const unescape = (value: string) =>
+      value.replace(/\\(.)/g, (_, escaped) => (escaped === "n" ? "\n" : escaped));
+    const read = (line: string, field: string) => {
+      expect(line).toStartWith(`${field}:`);
+      return unescape(line.slice(field.length + 1));
+    };
+    const withLineFeeds = (value: string) => value.replace(/\r\n?/g, "\n");
+
+    fc.assert(
+      fc.property(text, text, text, (title, location, description) => {
+        const lines = eventLines({ title, location, description });
+        expect(lines).toHaveLength(6);
+        expect(lines.join("")).not.toMatch(/[\r\n]/);
+        expect(read(lines[1], "SUMMARY")).toBe(withLineFeeds(title));
+        expect(read(lines[2], "LOCATION")).toBe(withLineFeeds(location));
+        expect(read(lines[3], "DESCRIPTION")).toBe(withLineFeeds(description));
+      }),
+      { numRuns: 100 },
     );
   });
 
