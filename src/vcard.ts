@@ -17,7 +17,7 @@ export interface Address {
   zip: string;
   country: string;
   poBox: string;
-  geo?: string; // "lat,lng" for precise location (vCard GEO field)
+  geo?: string; // "lat;lng" or "lat,lng" for precise location (vCard GEO field)
 }
 
 export interface VCardData {
@@ -78,7 +78,7 @@ function escapeValue(value: string): string {
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\n/g, "\\n");
+    .replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /**
@@ -105,9 +105,8 @@ export function buildVCard(data: VCardData): string {
   lines.push(`N:${lastName};${firstName};;${prefix};${suffix}`);
 
   // FN: Full display name
-  const fullName = [data.prefix, data.firstName, data.lastName, data.suffix]
-    .filter(Boolean)
-    .join(" ");
+  const fullName =
+    [data.prefix, data.firstName, data.lastName, data.suffix].filter(Boolean).join(" ") || data.org;
   if (fullName) {
     lines.push(`FN:${escapeValue(fullName)}`);
   }
@@ -174,7 +173,9 @@ export function buildVCard(data: VCardData): string {
 
       // GEO for precise map pin
       if (addr.geo) {
-        lines.push(`GEO:${addr.geo}`);
+        lines.push(
+          `GEO:${addr.geo.trim().replace(/^([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)$/, "$1;$2")}`,
+        );
       }
     }
   }
@@ -195,7 +196,7 @@ export function buildVCard(data: VCardData): string {
   lines.push("END:VCARD");
 
   // vCard spec requires \r\n line endings
-  return lines.join("\r\n");
+  return lines.map((line) => line.replace(/[\r\n]/g, "")).join("\r\n");
 }
 
 export function hasMinimumData(data: VCardData): boolean {
