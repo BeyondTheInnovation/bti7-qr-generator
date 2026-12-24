@@ -34,6 +34,7 @@ import {
 import { getSEO } from "@/seo";
 import AddressSearch from "@/components/AddressSearch";
 import LocationPin from "@/components/LocationPin";
+import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -597,7 +598,10 @@ export default function QRGenerator({ type }: { type?: string }) {
 
   const downloadQR = (format: "png" | "svg") => {
     if (!qrCode.current || !ready) return;
-    qrCode.current.download({ name: `qr_${activeType}`, extension: format });
+    createPrintQR(qrCode.current._options).download({
+      name: `qr_${activeType}`,
+      extension: format,
+    });
   };
 
   // ── vCard helpers ──

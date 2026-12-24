@@ -9,6 +9,7 @@ import QRCodeStyling, {
 import JSZip from "jszip";
 import { buildVCard } from "@/vcard";
 import { contactFileNames, parseCSVContacts, parseJSONContacts } from "@/lib/bulk-contacts";
+import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -67,6 +68,7 @@ const cornerDotTypes: { label: string; value: CornerDotType }[] = [
 type InputMode = "csv" | "json";
 
 const VISIBLE_CONTACTS = 20;
+const PREVIEW_SIZE = 280;
 
 // ── CSV columns ──
 
@@ -157,9 +159,9 @@ Output ONLY the JSON array, no markdown, no explanation. I need contacts for the
 // ── Helpers ──
 
 function createQRInstance(data: string, style: QRStyle): QRCodeStyling {
-  return new QRCodeStyling({
-    width: 1024,
-    height: 1024,
+  return createPrintQR({
+    width: PREVIEW_SIZE,
+    height: PREVIEW_SIZE,
     type: "canvas",
     data,
     dotsOptions: { color: style.dotColor, type: style.dotType },
@@ -221,8 +223,8 @@ export default function BulkVCard() {
     const timer = setTimeout(() => {
       try {
         qrCode.current = new QRCodeStyling({
-          width: 280,
-          height: 280,
+          width: PREVIEW_SIZE,
+          height: PREVIEW_SIZE,
           type: "svg",
           data: firstEncoded,
           dotsOptions: { color: style.dotColor, type: style.dotType },
@@ -374,7 +376,7 @@ export default function BulkVCard() {
   const downloadPreview = (format: "png" | "svg") => {
     if (!qrCode.current || contacts.length === 0) return;
     const [filename] = contactFileNames(contacts);
-    qrCode.current.download({ name: filename, extension: format });
+    createPrintQR(qrCode.current._options).download({ name: filename, extension: format });
   };
 
   const aiPrompt = mode === "csv" ? CSV_AI_PROMPT : JSON_AI_PROMPT;
