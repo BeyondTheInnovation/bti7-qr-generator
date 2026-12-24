@@ -466,7 +466,7 @@ export default function BulkVCard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedAtCount, setExpandedAtCount] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [tooLongContent, setTooLongContent] = useState<string | null>(null);
+  const [previewTooLong, setPreviewTooLong] = useState(false);
 
   const { contacts, errors } = useMemo(
     () => (mode === "csv" ? parseCSVContacts(input) : parseJSONContacts(input)),
@@ -479,7 +479,6 @@ export default function BulkVCard() {
     if (contacts.length === 0) return "";
     return buildVCard(contacts[0]);
   }, [contacts]);
-  const previewTooLong = firstEncoded === tooLongContent;
   const [lastZip, setLastZip] = useState<{ contacts: typeof contacts; leftOut: string[] } | null>(
     null,
   );
@@ -521,12 +520,12 @@ export default function BulkVCard() {
         });
         el.innerHTML = "";
         qrCode.current.append(el);
-        setTooLongContent(null);
+        setPreviewTooLong(false);
       } catch (e) {
         console.warn("QR render failed:", e);
         el.innerHTML = "";
         qrCode.current = null;
-        setTooLongContent(isTooLong(e) ? firstEncoded : null);
+        setPreviewTooLong(isTooLong(e));
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -926,7 +925,7 @@ export default function BulkVCard() {
                 ) : (
                   <div ref={qrRef} />
                 )}
-                {previewTooLong && (
+                {firstEncoded && previewTooLong && (
                   <p role="alert" className="px-4 text-center text-sm text-destructive">
                     Too long for a QR code. Shorten this contact
                     {style.logo && " or remove the logo"}.
