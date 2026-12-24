@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { resolve } from "path";
+import { lstatSync, readlinkSync, realpathSync } from "fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "path";
 import { z } from "zod";
 import { type VCardData } from "../vcard.ts";
 import { generateQRToFile } from "../lib/qr-generator.ts";
@@ -92,9 +93,9 @@ server.tool(
       note: params.note || "",
     };
 
-    const resolvedOutput = resolve(params.outputPath);
     const cwd = process.cwd();
-    if (!resolvedOutput.startsWith(cwd)) {
+    const target = followLinks(resolve(params.outputPath));
+    if (!isInside(realpathSync(cwd), target)) {
       return {
         content: [
           {
@@ -105,7 +106,7 @@ server.tool(
       };
     }
 
-    await generateQRToFile(data, params.outputPath, {
+    await generateQRToFile(data, target, {
       width: params.width,
       darkColor: params.darkColor,
       lightColor: params.lightColor,
@@ -123,6 +124,19 @@ server.tool(
     };
   },
 );
+
+function followLinks(path: string, linksLeft = 32): string {
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (!entry) return join(followLinks(dirname(path), linksLeft), basename(path));
+  if (!entry.isSymbolicLink()) return realpathSync(path);
+  if (linksLeft === 0) throw new Error("Output path goes through too many links");
+  return followLinks(resolve(realpathSync(dirname(path)), readlinkSync(path)), linksLeft - 1);
+}
+
+function isInside(folder: string, path: string): boolean {
+  const steps = relative(folder, path);
+  return !isAbsolute(steps) && steps.split(sep)[0] !== "..";
+}
 
 async function main() {
   const transport = new StdioServerTransport();
