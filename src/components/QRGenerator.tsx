@@ -32,6 +32,7 @@ import {
   createEmptyAddress,
 } from "@/vcard";
 import { getSEO } from "@/seo";
+import { utf8ByteString } from "@/lib/utf8-byte-string";
 import AddressSearch from "@/components/AddressSearch";
 import LocationPin from "@/components/LocationPin";
 
@@ -502,7 +503,7 @@ export default function QRGenerator({ type }: { type?: string }) {
     if (!qrRef.current) return;
     const timer = setTimeout(() => {
       try {
-        const data = ready && encoded ? encoded : "";
+        const data = ready && encoded ? utf8ByteString(encoded) : "";
         if (!data) {
           qrRef.current!.innerHTML = "";
           qrCode.current = null;
