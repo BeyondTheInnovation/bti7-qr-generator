@@ -56,7 +56,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <div className="h-screen bg-background flex flex-col overflow-hidden">
             <div className="mx-auto w-full max-w-7xl border-x border-border flex flex-col flex-1 min-h-0">
-              {/* Header */}
               <header className="shrink-0 border-b border-border px-6 py-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
@@ -73,10 +72,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </div>
               </header>
 
-              {/* Page content */}
               <main className="flex-1 min-h-0 flex flex-col">{children}</main>
 
-              {/* Footer */}
               <SiteFooter />
             </div>
           </div>

@@ -10,11 +10,7 @@ function isAllowedHost(hostname: string): boolean {
   return allowedHosts.some((host) => hostname === host || hostname.endsWith("." + host));
 }
 
-/**
- * Resolves a Google Maps short link to the URL it redirects to, so the browser can read
- * coordinates from it without hitting CORS. Returns only the Location header, never the
- * upstream body, so it cannot be used as a proxy.
- */
+/** CORS stops the browser from reading the short link's redirect itself. */
 export async function resolveUrl(req: Request): Promise<Response> {
   const url = new URL(req.url).searchParams.get("url");
   if (!url) return Response.json({ error: "Missing url parameter" }, { status: 400 });

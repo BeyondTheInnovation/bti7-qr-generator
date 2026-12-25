@@ -67,7 +67,6 @@ export default function McpDocs() {
           Protocol.
         </p>
 
-        {/* Overview */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-3">Overview</h2>
           <p className="mb-3">
@@ -83,7 +82,6 @@ export default function McpDocs() {
           </p>
         </section>
 
-        {/* Connection */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-4">Connection</h2>
 
@@ -138,12 +136,10 @@ export default function McpDocs() {
           </div>
         </section>
 
-        {/* Tools */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-4">Tools</h2>
 
           <div className="space-y-6">
-            {/* generate_vcard_qr — full detail */}
             <div className="border border-[var(--border)] p-5">
               <div className="flex items-center gap-3 mb-2">
                 <code className="text-sm font-semibold">generate_vcard_qr</code>
@@ -258,7 +254,6 @@ export default function McpDocs() {
               </p>
             </div>
 
-            {/* generate_vcard_text */}
             <div className="border border-[var(--border)] p-5">
               <div className="flex items-center gap-3 mb-2">
                 <code className="text-sm font-semibold">generate_vcard_text</code>
@@ -277,7 +272,6 @@ export default function McpDocs() {
               </p>
             </div>
 
-            {/* All QR Tools */}
             <div>
               <h3 className="text-base font-semibold mb-1">All QR Tools</h3>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
@@ -339,7 +333,6 @@ export default function McpDocs() {
           </div>
         </section>
 
-        {/* Examples */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-4">Examples</h2>
 
@@ -444,7 +437,6 @@ export default function McpDocs() {
           </div>
         </section>
 
-        {/* Technical Details */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-3">Technical Details</h2>
           <ul className="space-y-2 text-sm">
@@ -476,7 +468,6 @@ export default function McpDocs() {
           </ul>
         </section>
 
-        {/* Support */}
         <section className="mb-10">
           <h2 className="text-xl font-semibold mb-3">Support</h2>
           <p className="text-sm">

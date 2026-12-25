@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCanonicalURL } from "@/seo";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "Terms of service for QR Code Generator. Free QR code generator with no accounts or data collection.",
+  alternates: { canonical: getCanonicalURL("policies/tos") },
 };
 
 const currentYear = new Date().getFullYear();

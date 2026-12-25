@@ -33,7 +33,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
-      {/* Dot grid */}
       <div
         style={{
           position: "absolute",
@@ -43,7 +42,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       />
 
-      {/* Accent left bar */}
       <div
         style={{
           position: "absolute",
@@ -56,7 +54,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       />
 
-      {/* Decorative corner circles */}
       <div
         style={{
           position: "absolute",
@@ -82,7 +79,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         }}
       />
 
-      {/* Content */}
       <div
         style={{
           position: "relative",
@@ -92,7 +88,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           padding: "56px 72px",
         }}
       >
-        {/* Brand row */}
         <div
           style={{
             display: "flex",
@@ -130,7 +125,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           </div>
         </div>
 
-        {/* Tag badges */}
         <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
           {tags.map((t) => (
             <div
@@ -152,7 +146,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           ))}
         </div>
 
-        {/* Title */}
         <div
           style={{
             color: "#f5f5f5",
@@ -167,7 +160,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           {title}
         </div>
 
-        {/* Footer */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div

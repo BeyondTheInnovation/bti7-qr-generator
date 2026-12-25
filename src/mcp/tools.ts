@@ -6,6 +6,7 @@ import {
   generateQRFromStringBase64,
   generateVCardString,
 } from "../lib/qr-generator";
+import { encode } from "../qr-types";
 import { SKIN_NAMES, resolveColors } from "../skins";
 
 const AddressSchema = z.object({
@@ -78,6 +79,26 @@ function buildVCardData(params: {
   };
 }
 
+const styleParams = {
+  width: z.number().optional().default(800).describe("QR image width in pixels"),
+  skin: z
+    .enum(SKIN_NAMES)
+    .optional()
+    .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
+  darkColor: z.string().optional().describe("QR dot color (hex). Overrides skin if both provided."),
+  lightColor: z
+    .string()
+    .optional()
+    .describe("QR background color (hex). Overrides skin if both provided."),
+};
+
+const readOnlyAnnotations = {
+  readOnlyHint: true as const,
+  destructiveHint: false as const,
+  idempotentHint: true as const,
+  openWorldHint: false as const,
+};
+
 const contactParams = {
   firstName: z.string().optional().describe("First name"),
   lastName: z.string().optional().describe("Last name"),
@@ -92,37 +113,25 @@ const contactParams = {
   note: z.string().optional().describe("Additional notes"),
 };
 
-/**
- * Register all shared MCP tools on the given server instance.
- * These tools are used by both stdio (local) and HTTP (remote) transports.
- */
+const eventDate = z.iso.date("Must be a real date written as YYYY-MM-DD, like 2026-10-11");
+const eventTime = z.iso.time({
+  precision: -1,
+  error: "Must be a 24h time written as HH:MM, like 09:30",
+});
+
+function refusal(reason: string) {
+  return { content: [{ type: "text" as const, text: `Error: ${reason}` }], isError: true };
+}
+
 export function registerTools(server: McpServer) {
   server.tool(
     "generate_vcard_qr",
     "Generate a QR code image from vCard contact data. Returns a base64-encoded PNG.",
     {
       ...contactParams,
-      width: z.number().optional().default(800).describe("QR image width in pixels"),
-      skin: z
-        .enum(SKIN_NAMES)
-        .optional()
-        .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
-      darkColor: z
-        .string()
-        .optional()
-        .describe("QR dot color (hex). Overrides skin if both provided."),
-      lightColor: z
-        .string()
-        .optional()
-        .describe("QR background color (hex). Overrides skin if both provided."),
+      ...styleParams,
     },
-    {
-      title: "Generate vCard QR Code",
-      readOnlyHint: true,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
+    { title: "Generate vCard QR Code", ...readOnlyAnnotations },
     async (params) => {
       const data = buildVCardData(params);
 
@@ -175,31 +184,6 @@ export function registerTools(server: McpServer) {
       };
     },
   );
-  // ── Style params shared by all QR tools ──
-  const styleParams = {
-    width: z.number().optional().default(800).describe("QR image width in pixels"),
-    skin: z
-      .enum(SKIN_NAMES)
-      .optional()
-      .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
-    darkColor: z
-      .string()
-      .optional()
-      .describe("QR dot color (hex). Overrides skin if both provided."),
-    lightColor: z
-      .string()
-      .optional()
-      .describe("QR background color (hex). Overrides skin if both provided."),
-  };
-
-  const readOnlyAnnotations = {
-    readOnlyHint: true as const,
-    destructiveHint: false as const,
-    idempotentHint: true as const,
-    openWorldHint: false as const,
-  };
-
-  // ── URL QR Code ──
   server.tool(
     "generate_url_qr",
     "Generate a QR code for a URL or website link. Scanned to open in browser.",
@@ -211,9 +195,8 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate URL QR Code", ...readOnlyAnnotations },
     async (params) => {
-      let url = params.url.trim();
-      if (url && !url.match(/^https?:\/\//i)) url = "https://" + url;
-      if (!url) return { content: [{ type: "text" as const, text: "Error: URL is required" }] };
+      const url = encode("url", params);
+      if (!url) return refusal("URL is required");
 
       const base64 = await generateQRFromStringBase64(url, {
         width: params.width,
@@ -229,7 +212,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Text QR Code ──
   server.tool(
     "generate_text_qr",
     "Generate a QR code containing plain text. Displays text when scanned — no internet needed.",
@@ -239,8 +221,7 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate Text QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.text.trim())
-        return { content: [{ type: "text" as const, text: "Error: Text is required" }] };
+      if (!params.text.trim()) return refusal("Text is required");
 
       const base64 = await generateQRFromStringBase64(params.text, {
         width: params.width,
@@ -259,7 +240,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── WiFi QR Code ──
   server.tool(
     "generate_wifi_qr",
     "Generate a QR code for WiFi network credentials. Scan to connect — no password typing.",
@@ -276,16 +256,9 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate WiFi QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.ssid.trim())
-        return { content: [{ type: "text" as const, text: "Error: SSID is required" }] };
+      if (!params.ssid.trim()) return refusal("SSID is required");
 
-      const esc = (s: string) => s.replace(/[\\;,"":]/g, "\\$&");
-      let str = `WIFI:T:${params.encryption};S:${esc(params.ssid)};`;
-      if (params.encryption !== "nopass" && params.password) str += `P:${esc(params.password)};`;
-      if (params.hidden) str += "H:true;";
-      str += ";";
-
-      const base64 = await generateQRFromStringBase64(str, {
+      const base64 = await generateQRFromStringBase64(encode("wifi", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -302,7 +275,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Email QR Code ──
   server.tool(
     "generate_email_qr",
     "Generate a QR code that opens a pre-filled email. Scan to compose — recipient, subject, and body pre-set.",
@@ -314,16 +286,9 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate Email QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.to.trim())
-        return { content: [{ type: "text" as const, text: "Error: Recipient email is required" }] };
+      if (!params.to.trim()) return refusal("Recipient email is required");
 
-      const parts: string[] = [];
-      if (params.subject) parts.push(`subject=${encodeURIComponent(params.subject)}`);
-      if (params.body) parts.push(`body=${encodeURIComponent(params.body)}`);
-      const query = parts.length ? `?${parts.join("&")}` : "";
-      const mailto = `mailto:${params.to.trim()}${query}`;
-
-      const base64 = await generateQRFromStringBase64(mailto, {
+      const base64 = await generateQRFromStringBase64(encode("email", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -340,7 +305,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Phone QR Code ──
   server.tool(
     "generate_phone_qr",
     "Generate a QR code that dials a phone number when scanned.",
@@ -350,10 +314,9 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate Phone QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.phone.trim())
-        return { content: [{ type: "text" as const, text: "Error: Phone number is required" }] };
+      if (!params.phone.trim()) return refusal("Phone number is required");
 
-      const base64 = await generateQRFromStringBase64(`tel:${params.phone.trim()}`, {
+      const base64 = await generateQRFromStringBase64(encode("phone", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -367,7 +330,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── SMS QR Code ──
   server.tool(
     "generate_sms_qr",
     "Generate a QR code that opens a pre-filled text message. Scan to text.",
@@ -378,14 +340,12 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate SMS QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.phone.trim())
-        return { content: [{ type: "text" as const, text: "Error: Phone number is required" }] };
+      if (!params.phone.trim()) return refusal("Phone number is required");
 
       const phone = params.phone.trim();
       const msg = params.message.trim();
-      const smsStr = msg ? `SMSTO:${phone}:${msg}` : `SMSTO:${phone}`;
 
-      const base64 = await generateQRFromStringBase64(smsStr, {
+      const base64 = await generateQRFromStringBase64(encode("sms", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -402,24 +362,27 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Event QR Code ──
   server.tool(
     "generate_event_qr",
     "Generate a QR code for a calendar event. Scan to add to Google Calendar, Apple Calendar, or Outlook.",
     {
       title: z.string().describe("Event title"),
-      startDate: z.string().describe("Start date (YYYY-MM-DD)"),
-      startTime: z
-        .string()
+      startDate: eventDate.describe("Start date (YYYY-MM-DD)"),
+      startTime: eventTime
+        .or(z.literal(""))
         .optional()
         .default("")
         .describe("Start time (HH:MM, 24h format). Omit for all-day events."),
-      endDate: z
-        .string()
+      endDate: eventDate
+        .or(z.literal(""))
         .optional()
         .default("")
         .describe("End date (YYYY-MM-DD). Defaults to start date."),
-      endTime: z.string().optional().default("").describe("End time (HH:MM, 24h format)"),
+      endTime: eventTime
+        .or(z.literal(""))
+        .optional()
+        .default("")
+        .describe("End time (HH:MM, 24h format)"),
       location: z.string().optional().default("").describe("Event location"),
       description: z.string().optional().default("").describe("Event description"),
       allDay: z.boolean().optional().default(false).describe("All-day event (ignores time fields)"),
@@ -427,35 +390,9 @@ export function registerTools(server: McpServer) {
     },
     { title: "Generate Event QR Code", ...readOnlyAnnotations },
     async (params) => {
-      if (!params.title.trim())
-        return { content: [{ type: "text" as const, text: "Error: Event title is required" }] };
-      if (!params.startDate)
-        return { content: [{ type: "text" as const, text: "Error: Start date is required" }] };
+      if (!params.title.trim()) return refusal("Event title is required");
 
-      const fmt = (date: string, time: string, allDay: boolean) => {
-        if (!date) return "";
-        const d = date.replace(/-/g, "");
-        if (allDay) return d;
-        const t = (time || "0000").replace(/:/g, "") + "00";
-        return `${d}T${t}`;
-      };
-
-      const lines: string[] = ["BEGIN:VEVENT", `SUMMARY:${params.title}`];
-      if (params.location) lines.push(`LOCATION:${params.location}`);
-      if (params.description) lines.push(`DESCRIPTION:${params.description}`);
-
-      const start = fmt(params.startDate, params.startTime, params.allDay);
-      const end = fmt(params.endDate || params.startDate, params.endTime, params.allDay);
-      if (params.allDay) {
-        lines.push(`DTSTART;VALUE=DATE:${start}`);
-        if (end) lines.push(`DTEND;VALUE=DATE:${end}`);
-      } else {
-        lines.push(`DTSTART:${start}`);
-        if (end) lines.push(`DTEND:${end}`);
-      }
-      lines.push("END:VEVENT");
-
-      const base64 = await generateQRFromStringBase64(lines.join("\r\n"), {
+      const base64 = await generateQRFromStringBase64(encode("event", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -472,7 +409,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── MeCard QR Code ──
   server.tool(
     "generate_mecard_qr",
     "Generate a MeCard QR code for compact contact sharing. Produces smaller QR codes than vCard.",
@@ -490,28 +426,12 @@ export function registerTools(server: McpServer) {
     { title: "Generate MeCard QR Code", ...readOnlyAnnotations },
     async (params) => {
       if (!params.firstName && !params.lastName) {
-        return {
-          content: [
-            { type: "text" as const, text: "Error: At least a first or last name is required" },
-          ],
-        };
+        return refusal("At least a first or last name is required");
       }
-
-      const esc = (s: string) => s.replace(/[\\;,"":]/g, "\\$&");
-      let str = "MECARD:";
-      if (params.lastName || params.firstName)
-        str += `N:${esc(params.lastName)},${esc(params.firstName)};`;
-      if (params.phone) str += `TEL:${esc(params.phone)};`;
-      if (params.email) str += `EMAIL:${esc(params.email)};`;
-      if (params.org) str += `ORG:${esc(params.org)};`;
-      if (params.url) str += `URL:${esc(params.url)};`;
-      if (params.address) str += `ADR:${esc(params.address)};`;
-      if (params.note) str += `NOTE:${esc(params.note)};`;
-      str += ";";
 
       const name = [params.firstName, params.lastName].filter(Boolean).join(" ");
 
-      const base64 = await generateQRFromStringBase64(str, {
+      const base64 = await generateQRFromStringBase64(encode("mecard", params), {
         width: params.width,
         ...resolveColors(params),
       });
@@ -525,7 +445,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── X / Twitter Profile QR Code ──
   server.tool(
     "generate_xprofile_qr",
     "Generate a QR code linking to an X (Twitter) profile. Scan to open the profile.",
@@ -536,10 +455,9 @@ export function registerTools(server: McpServer) {
     { title: "Generate X Profile QR Code", ...readOnlyAnnotations },
     async (params) => {
       const username = params.username.trim().replace(/^@/, "");
-      if (!username)
-        return { content: [{ type: "text" as const, text: "Error: Username is required" }] };
+      if (!username) return refusal("Username is required");
 
-      const url = `https://x.com/${username}`;
+      const url = encode("x-profile", params);
 
       const base64 = await generateQRFromStringBase64(url, {
         width: params.width,

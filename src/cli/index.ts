@@ -61,7 +61,6 @@ function parsePhone(raw: string): { type: string; value: string } {
 }
 
 function parseEmail(raw: string): { type: string; value: string } {
-  // Only split on colon if prefix looks like a type (all alpha, short)
   const match = raw.match(/^([A-Za-z]{2,6}):(.*)/);
   if (match) {
     return { type: match[1].toUpperCase(), value: match[2] };
@@ -70,7 +69,6 @@ function parseEmail(raw: string): { type: string; value: string } {
 }
 
 function parseAddress(raw: string): Address {
-  // Try JSON first
   try {
     const obj = JSON.parse(raw);
     return {
@@ -85,7 +83,6 @@ function parseAddress(raw: string): Address {
       geo: obj.geo || "",
     };
   } catch {
-    // Semicolon-delimited: street;street2;city;state;zip;country
     const parts = raw.split(";").map((s) => s.trim());
     return {
       type: "WORK",
@@ -138,7 +135,6 @@ async function main() {
     process.exit(0);
   }
 
-  // Build VCardData
   const data: VCardData = {
     ...defaultVCard,
     firstName: values["first-name"] || "",
@@ -159,13 +155,11 @@ async function main() {
     process.exit(1);
   }
 
-  // vCard-only mode
   if (values["vcard-only"]) {
     console.log(generateVCardString(data));
     process.exit(0);
   }
 
-  // Validate skin
   if (values.skin && !(values.skin in SKIN_COLORS)) {
     console.error(
       `Error: unknown skin "${values.skin}". Options: ${Object.keys(SKIN_COLORS).join(", ")}`,
@@ -173,7 +167,6 @@ async function main() {
     process.exit(1);
   }
 
-  // Determine output path
   const name = [data.firstName, data.lastName].filter(Boolean).join("_") || "vcard";
   const outputPath = resolve(values.output || `${name}_qr.png`);
 
