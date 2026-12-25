@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/blog";
+import { QR_TYPES } from "@/qr-types";
 
 export const dynamic = "force-static";
 
@@ -18,22 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ? new Date(posts[0].updatedDate ?? posts[0].date)
     : new Date();
 
-  // QR type pages
-  const qrTypes = [
-    "url",
-    "vcard",
-    "wifi",
-    "email",
-    "phone",
-    "sms",
-    "event",
-    "mecard",
-    "text",
-    "x-profile",
-  ];
-
-  const qrTypeEntries: MetadataRoute.Sitemap = qrTypes.map((type) => ({
-    url: `${baseUrl}/${type}`,
+  const qrTypeEntries: MetadataRoute.Sitemap = QR_TYPES.map(({ id }) => ({
+    url: `${baseUrl}/${id}`,
     lastModified: new Date(),
     changeFrequency: "monthly",
     priority: 0.8,
