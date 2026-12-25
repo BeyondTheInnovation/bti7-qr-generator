@@ -10,6 +10,7 @@
 
 import fs from "fs";
 import path from "path";
+import { QR_TYPES } from "../src/qr-types";
 
 const BASE_URL = "https://qr.beyondtheinnovation.com";
 const KEY = "501b5d6fd657e151255067efc76115c9";
@@ -26,22 +27,8 @@ function getBlogSlugs(): string[] {
     .map((f) => f.replace(/\.mdx$/, ""));
 }
 
-function buildUrlList(): string[] {
+export function buildUrlList(): string[] {
   const slugs = getBlogSlugs();
-
-  // QR type pages
-  const qrTypes = [
-    "url",
-    "vcard",
-    "wifi",
-    "email",
-    "phone",
-    "sms",
-    "event",
-    "mecard",
-    "text",
-    "x-profile",
-  ];
 
   // Static pages
   const staticPages = ["/vcard/bulk", "/docs/mcp", "/policies/privacy", "/policies/tos"];
@@ -50,7 +37,7 @@ function buildUrlList(): string[] {
     BASE_URL,
     `${BASE_URL}/blog`,
     ...slugs.map((slug) => `${BASE_URL}/blog/${slug}`),
-    ...qrTypes.map((type) => `${BASE_URL}/${type}`),
+    ...QR_TYPES.map(({ id }) => `${BASE_URL}/${id}`),
     ...staticPages.map((page) => `${BASE_URL}${page}`),
   ];
 }
@@ -83,5 +70,4 @@ async function submit(urls: string[]) {
   }
 }
 
-const urls = buildUrlList();
-await submit(urls);
+if (import.meta.main) await submit(buildUrlList());

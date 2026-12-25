@@ -6,14 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import type { BlogPostMeta } from "@/lib/blog";
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
+import { formatPostDate } from "@/lib/blog-date";
 
 function PostCard({ post }: { post: BlogPostMeta }) {
   return (
@@ -23,7 +16,7 @@ function PostCard({ post }: { post: BlogPostMeta }) {
     >
       <div className="p-5 flex flex-col gap-3 flex-1 transition-transform duration-200 group-hover:translate-x-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-muted-foreground">{formatDate(post.date)}</span>
+          <span className="text-xs text-muted-foreground">{formatPostDate(post.date)}</span>
           {post.tags.map((t) => (
             <span
               key={t}
