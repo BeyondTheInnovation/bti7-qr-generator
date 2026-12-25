@@ -1,36 +1,19 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
-import QRCodeStyling, {
-  type DotType,
-  type CornerSquareType,
-  type CornerDotType,
-} from "qr-code-styling";
+import QRCodeStyling from "qr-code-styling";
 import JSZip from "jszip";
 import { buildVCard } from "@/vcard";
 import { contactFileNames, parseCSVContacts, parseJSONContacts } from "@/lib/bulk-contacts";
 import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { QRStyleControls } from "@/components/QRStyleControls";
+import { type QRStyle, styleOptions } from "@/lib/qr-style";
 import { isTooLong } from "@/lib/too-long";
-import { Slider } from "@/components/ui/slider";
 import { utf8ByteString } from "@/lib/utf8-byte-string";
-
-interface QRStyle {
-  dotColor: string;
-  bgColor: string;
-  transparentBg: boolean;
-  dotType: DotType;
-  cornerSquareType: CornerSquareType;
-  cornerDotType: CornerDotType;
-  bgRound: number;
-  logo: string;
-  logoSize: number;
-  logoMargin: number;
-}
 
 const defaultStyle: QRStyle = {
   dotColor: "#000000",
@@ -44,26 +27,6 @@ const defaultStyle: QRStyle = {
   logoSize: 0.35,
   logoMargin: 6,
 };
-
-const dotTypes: { label: string; value: DotType }[] = [
-  { label: "Rounded", value: "rounded" },
-  { label: "Dots", value: "dots" },
-  { label: "Square", value: "square" },
-  { label: "Classy", value: "classy" },
-  { label: "Classy Rounded", value: "classy-rounded" },
-  { label: "Extra Rounded", value: "extra-rounded" },
-];
-
-const cornerSquareTypes: { label: string; value: CornerSquareType }[] = [
-  { label: "Square", value: "square" },
-  { label: "Extra Rounded", value: "extra-rounded" },
-  { label: "Dot", value: "dot" },
-];
-
-const cornerDotTypes: { label: string; value: CornerDotType }[] = [
-  { label: "Square", value: "square" },
-  { label: "Dot", value: "dot" },
-];
 
 type InputMode = "csv" | "json";
 
@@ -158,25 +121,7 @@ function createQRInstance(data: string, style: QRStyle): QRCodeStyling {
     height: PREVIEW_SIZE,
     type: "canvas",
     data: utf8ByteString(data),
-    dotsOptions: { color: style.dotColor, type: style.dotType },
-    backgroundOptions: {
-      color: style.transparentBg ? "transparent" : style.bgColor,
-      round: style.bgRound,
-    },
-    cornersSquareOptions: { type: style.cornerSquareType },
-    cornersDotOptions: { type: style.cornerDotType },
-    qrOptions: { errorCorrectionLevel: style.logo ? "Q" : "M" },
-    ...(style.logo
-      ? {
-          image: style.logo,
-          imageOptions: {
-            hideBackgroundDots: true,
-            imageSize: style.logoSize,
-            margin: style.logoMargin,
-            crossOrigin: "anonymous",
-          },
-        }
-      : {}),
+    ...styleOptions(style),
   });
 }
 
@@ -223,25 +168,7 @@ export default function BulkVCard() {
           height: PREVIEW_SIZE,
           type: "svg",
           data: utf8ByteString(firstEncoded),
-          dotsOptions: { color: style.dotColor, type: style.dotType },
-          backgroundOptions: {
-            color: style.transparentBg ? "transparent" : style.bgColor,
-            round: style.bgRound,
-          },
-          cornersSquareOptions: { type: style.cornerSquareType },
-          cornersDotOptions: { type: style.cornerDotType },
-          qrOptions: { errorCorrectionLevel: style.logo ? "Q" : "M" },
-          ...(style.logo
-            ? {
-                image: style.logo,
-                imageOptions: {
-                  hideBackgroundDots: true,
-                  imageSize: style.logoSize,
-                  margin: style.logoMargin,
-                  crossOrigin: "anonymous",
-                },
-              }
-            : {}),
+          ...styleOptions(style),
         });
         el.innerHTML = "";
         qrCode.current.append(el);
@@ -255,20 +182,6 @@ export default function BulkVCard() {
     }, 80);
     return () => clearTimeout(timer);
   }, [firstEncoded, style]);
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Logo must be under 5MB");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => setStyle((s) => ({ ...s, logo: reader.result as string }));
-    reader.readAsDataURL(file);
-  };
-
-  const removeLogo = () => setStyle((s) => ({ ...s, logo: "" }));
 
   const copyToClipboard = useCallback(async (text: string, type: "prompt" | "example") => {
     await navigator.clipboard.writeText(text);
@@ -708,181 +621,10 @@ export default function BulkVCard() {
             </div>
           )}
 
-          <div className="border-b border-border px-6 py-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Style
-            </p>
-          </div>
-
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-3">
-            <div className="flex gap-4">
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Foreground</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={style.dotColor}
-                    onChange={(e) => setStyle((s) => ({ ...s, dotColor: e.target.value }))}
-                    className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5"
-                  />
-                  <span className="text-xs text-muted-foreground font-mono">{style.dotColor}</span>
-                </div>
-              </div>
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Background</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={style.bgColor}
-                    onChange={(e) => setStyle((s) => ({ ...s, bgColor: e.target.value }))}
-                    className={`h-8 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5 ${style.transparentBg ? "opacity-40 pointer-events-none" : ""}`}
-                  />
-                  <span className="text-xs text-muted-foreground font-mono">
-                    {style.transparentBg ? "transparent" : style.bgColor}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={style.transparentBg}
-                onChange={(e) => setStyle((s) => ({ ...s, transparentBg: e.target.checked }))}
-                className="h-4 w-4 rounded border-border"
-              />
-              <span className="text-xs text-muted-foreground">Transparent background</span>
-            </label>
-          </div>
-
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Dot Pattern</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {dotTypes.map((dt) => (
-                <Button
-                  key={dt.value}
-                  variant={style.dotType === dt.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setStyle((s) => ({ ...s, dotType: dt.value }))}
-                  className="text-xs"
-                >
-                  {dt.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Corner Square</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {cornerSquareTypes.map((ct) => (
-                <Button
-                  key={ct.value}
-                  variant={style.cornerSquareType === ct.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setStyle((s) => ({ ...s, cornerSquareType: ct.value }))}
-                  className="text-xs"
-                >
-                  {ct.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Corner Dot</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {cornerDotTypes.map((cd) => (
-                <Button
-                  key={cd.value}
-                  variant={style.cornerDotType === cd.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setStyle((s) => ({ ...s, cornerDotType: cd.value }))}
-                  className="text-xs"
-                >
-                  {cd.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Frame Rounding</Label>
-              <span className="text-xs text-muted-foreground font-mono">
-                {Math.round(style.bgRound * 100)}%
-              </span>
-            </div>
-            <Slider
-              min={0}
-              max={50}
-              step={1}
-              value={[Math.round(style.bgRound * 100)]}
-              onValueChange={([v]) => setStyle((s) => ({ ...s, bgRound: v / 100 }))}
-            />
-          </div>
-
-          <div className="border-b border-border px-6 py-4 space-y-3">
-            <Label className="text-xs text-muted-foreground">Center Logo</Label>
-            {style.logo ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  {/* oxlint-disable-next-line nextjs/no-img-element -- an uploaded picture has no URL to optimize */}
-                  <img
-                    src={style.logo}
-                    alt="Logo"
-                    className="h-10 w-10 rounded border border-border object-contain"
-                  />
-                  <Button variant="destructive" size="sm" onClick={removeLogo}>
-                    Remove
-                  </Button>
-                </div>
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs">Size</Label>
-                      <span className="text-xs text-muted-foreground font-mono">
-                        {Math.round(style.logoSize * 100)}%
-                      </span>
-                    </div>
-                    <Slider
-                      min={15}
-                      max={50}
-                      step={1}
-                      value={[Math.round(style.logoSize * 100)]}
-                      onValueChange={([v]) => setStyle((s) => ({ ...s, logoSize: v / 100 }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs">Margin</Label>
-                      <span className="text-xs text-muted-foreground font-mono">
-                        {style.logoMargin}px
-                      </span>
-                    </div>
-                    <Slider
-                      min={0}
-                      max={20}
-                      step={1}
-                      value={[style.logoMargin]}
-                      onValueChange={([v]) => setStyle((s) => ({ ...s, logoMargin: v }))}
-                    />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Button variant="outline" size="sm" className="relative" asChild>
-                <label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleLogoUpload}
-                    className="sr-only"
-                  />
-                  Upload Logo
-                </label>
-              </Button>
-            )}
-          </div>
+          <QRStyleControls
+            style={style}
+            onChange={(changes) => setStyle((s) => ({ ...s, ...changes }))}
+          />
 
           {firstEncoded && (
             <div className="px-6 py-4">

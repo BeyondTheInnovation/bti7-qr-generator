@@ -1,4 +1,4 @@
-import { type VCardData, buildVCard, hasMinimumData } from "./vcard";
+import { type VCardData, buildVCard, escapeValue, hasMinimumData } from "./vcard";
 
 export type QRType =
   | "url"
@@ -159,10 +159,6 @@ function encodeWiFi(data: WiFiData): string {
   return str;
 }
 
-function escapeEventText(text: string): string {
-  return text.replace(/[\\;,]/g, "\\$&").replace(/\r\n|\r|\n/g, "\\n");
-}
-
 function dayAfter(date: string): string {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + 1);
@@ -178,9 +174,9 @@ function encodeEvent(data: EventData): string {
     return `${d}T${t}`;
   };
 
-  const lines: string[] = ["BEGIN:VEVENT", `SUMMARY:${escapeEventText(data.title)}`];
-  if (data.location) lines.push(`LOCATION:${escapeEventText(data.location)}`);
-  if (data.description) lines.push(`DESCRIPTION:${escapeEventText(data.description)}`);
+  const lines: string[] = ["BEGIN:VEVENT", `SUMMARY:${escapeValue(data.title)}`];
+  if (data.location) lines.push(`LOCATION:${escapeValue(data.location)}`);
+  if (data.description) lines.push(`DESCRIPTION:${escapeValue(data.description)}`);
 
   const start = fmt(data.startDate, data.startTime, data.allDay);
   const endDate = data.endDate || data.startDate;
