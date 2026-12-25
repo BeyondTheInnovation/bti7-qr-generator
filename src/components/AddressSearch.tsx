@@ -113,26 +113,24 @@ export default function AddressSearch({ onSelect }: Props) {
           <Card className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto py-1">
             <ul className="divide-y divide-border">
               {results.map((r, i) => (
-                <li
-                  key={i}
-                  onClick={() => handleSelect(r)}
-                  className="cursor-pointer px-3 py-2 transition-colors hover:bg-muted/50"
-                >
-                  <span className="block text-sm font-medium text-foreground">
-                    {r.properties.name || r.properties.street || "Unknown"}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">{formatDetail(r)}</span>
+                <li key={i}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(r)}
+                    className="block w-full cursor-pointer px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50"
+                  >
+                    <span className="block text-sm font-medium text-foreground">
+                      {r.properties.name || r.properties.street || "Unknown"}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">{formatDetail(r)}</span>
+                  </button>
                 </li>
               ))}
             </ul>
           </Card>
         )}
       </div>
-      {message && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {message}
-        </p>
-      )}
+      {message && <output className="block text-xs text-muted-foreground">{message}</output>}
     </>
   );
 }

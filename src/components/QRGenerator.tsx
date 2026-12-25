@@ -1016,6 +1016,7 @@ export default function QRGenerator({ type }: { type?: string }) {
             {style.logo ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
+                  {/* oxlint-disable-next-line nextjs/no-img-element -- an uploaded picture has no URL to optimize */}
                   <img
                     src={style.logo}
                     alt="Logo"
