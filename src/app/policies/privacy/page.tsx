@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "Privacy policy for QR Code Generator. We do not collect, store, or transmit any personal data.",
+    "Privacy policy for QR Code Generator. We do not store what you put in a QR code. We use analytics to count visits.",
 };
 
 const currentYear = new Date().getFullYear();
@@ -23,7 +23,9 @@ export default function PrivacyPolicy() {
         </Link>
 
         <h1 className="text-3xl font-bold tracking-tight mb-2">Privacy Policy</h1>
-        <p className="text-sm text-[var(--muted-foreground)] mb-10">Last updated: March 9, 2026</p>
+        <p className="text-sm text-[var(--muted-foreground)] mb-10">
+          Last updated: December 25, 2026
+        </p>
 
         <div className="space-y-8 text-[15px] leading-relaxed">
           <section>
@@ -39,13 +41,16 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-xl font-semibold mb-3">Data We Collect</h2>
             <p className="mb-3">
-              <strong>We do not collect, store, or transmit any personal data.</strong>
+              <strong>
+                We do not store what you put in a QR code. We do measure visits to the website.
+              </strong>
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>
                 <strong>QR code generation</strong> happens entirely in your browser (web app) or on
-                your local machine (CLI). No contact data, vCard information, URLs, or any input you
-                provide is sent to our servers.
+                your local machine (CLI). The content of your QR codes is not sent to our servers.
+                The address and location fields are the exceptions, described under Third-Party
+                Services.
               </li>
               <li>
                 <strong>MCP server requests</strong> are processed in-memory and not logged or
@@ -54,12 +59,14 @@ export default function PrivacyPolicy() {
                 returned.
               </li>
               <li>
-                <strong>No cookies</strong> are set. No tracking scripts, analytics, or third-party
-                services are loaded.
+                <strong>Visits to the website</strong> are measured with Google Analytics, which
+                sets cookies (<code>_ga</code> and <code>_ga_*</code>) to tell visitors apart, and
+                with Cloudflare Web Analytics. They receive details such as the page you visit, your
+                browser and device, and your approximate location. The CLI and MCP server load
+                neither.
               </li>
               <li>
-                <strong>No accounts or sign-ups</strong> are required. We do not collect names,
-                email addresses, or any identifying information.
+                <strong>No accounts or sign-ups</strong> are required.
               </li>
             </ul>
           </section>
@@ -107,22 +114,47 @@ export default function PrivacyPolicy() {
 
           <section>
             <h2 className="text-xl font-semibold mb-3">Third-Party Services</h2>
-            <p>
-              The web app uses <strong>Komoot Photon</strong> for address autocomplete suggestions.
-              When you type in the address field, search queries are sent to{" "}
-              <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-sm">
-                photon.komoot.io
-              </code>
-              . This is the only external network request made by the app. Komoot&apos;s API does
-              not require authentication and their usage is subject to their own terms.
+            <p className="mb-3">Your browser contacts these services when you use the website:</p>
+            <ul className="list-disc pl-6 space-y-2">
+              <li>
+                <strong>Google Analytics</strong> and <strong>Cloudflare Web Analytics</strong> on
+                every page, to count visits. See Google&apos;s{" "}
+                <a
+                  href="https://policies.google.com/technologies/partner-sites"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-4 hover:text-[var(--foreground)]"
+                >
+                  explanation of how it uses this data
+                </a>
+                .
+              </li>
+              <li>
+                <strong>GitHub</strong> on every page, to show the project&apos;s star count and
+                picture.
+              </li>
+              <li>
+                <strong>Komoot Photon</strong> when you type in the address field. What you type is
+                sent to{" "}
+                <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-sm">
+                  photon.komoot.io
+                </code>{" "}
+                to suggest addresses.
+              </li>
+            </ul>
+            <p className="mt-3">
+              If you paste a short Google Maps link in the location field, our server opens it to
+              read the coordinates and does not keep it.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold mb-3">Data Retention</h2>
             <p>
-              We retain no user data. All QR codes are generated client-side or in-memory on the
-              server and are never stored. There is nothing to delete because nothing is saved.
+              We do not keep the content of your QR codes. They are generated client-side or
+              in-memory on the server and are never stored. Google and Cloudflare keep the visit
+              data under their own policies. You can delete the Google Analytics cookies in your
+              browser at any time.
             </p>
           </section>
 
@@ -130,8 +162,7 @@ export default function PrivacyPolicy() {
             <h2 className="text-xl font-semibold mb-3">Changes to This Policy</h2>
             <p>
               We may update this policy as our services evolve. Changes will be reflected on this
-              page with an updated date. Since we collect no data, changes are unlikely to be
-              material.
+              page with an updated date.
             </p>
           </section>
 
