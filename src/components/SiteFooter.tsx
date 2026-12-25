@@ -10,6 +10,7 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             className="group inline-flex items-center gap-1.5 text-foreground"
           >
+            {/* oxlint-disable-next-line nextjs/no-img-element -- a 16px avatar needs no optimizing */}
             <img
               src="https://avatars.githubusercontent.com/u/53493508?v=4"
               alt="So"
@@ -24,6 +25,7 @@ export function SiteFooter() {
             rel="noopener noreferrer"
             className="group inline-flex items-center gap-1.5 text-foreground"
           >
+            {/* oxlint-disable-next-line nextjs/no-img-element -- a 16px avatar needs no optimizing */}
             <img
               src="https://avatars.githubusercontent.com/u/260061373?v=4"
               alt="Beyond The Innovation"
