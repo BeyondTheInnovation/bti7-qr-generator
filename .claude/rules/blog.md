@@ -31,7 +31,7 @@ readTime: 7 # words / 200, rounded
 ## Body
 
 - No `#` heading: the title renders as the `h1`.
-- Open each `##` section's answer with `**Quick answer:**` on the line after the heading, and end with `## Frequently asked questions` using `### Q: …` headings. `src/app/blog/[slug]/page.tsx` builds the FAQPage JSON-LD from those two formats by regex, so keep them exact.
+- Open each `##` section's answer with `**Quick answer:**` on the line after the heading, and end with `## Frequently asked questions` using `### Q: …` headings. `src/lib/faq.ts` reads the FAQPage JSON-LD from those two formats by regex, so keep them exact.
 - 1,500 to 2,500 words.
 - Link at least one tool page (`/wifi`, `/vcard`, `/vcard/bulk`, `/docs/mcp` and the other QR types).
 - Readers are small business owners, marketers and developers. Write practically, in the first person where it is honest.
