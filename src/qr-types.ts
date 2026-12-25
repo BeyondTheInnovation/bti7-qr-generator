@@ -169,6 +169,16 @@ function encodeWiFi(data: WiFiData): string {
   return str;
 }
 
+function escapeEventText(text: string): string {
+  return text.replace(/[\\;,]/g, "\\$&").replace(/\r\n|\r|\n/g, "\\n");
+}
+
+function dayAfter(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() + 1);
+  return Number.isNaN(day.getTime()) ? date : day.toISOString().slice(0, 10);
+}
+
 function encodeEvent(data: EventData): string {
   const fmt = (date: string, time: string, allDay: boolean) => {
     if (!date) return "";
@@ -178,12 +188,14 @@ function encodeEvent(data: EventData): string {
     return `${d}T${t}`;
   };
 
-  const lines: string[] = ["BEGIN:VEVENT", `SUMMARY:${data.title}`];
-  if (data.location) lines.push(`LOCATION:${data.location}`);
-  if (data.description) lines.push(`DESCRIPTION:${data.description}`);
+  const lines: string[] = ["BEGIN:VEVENT", `SUMMARY:${escapeEventText(data.title)}`];
+  if (data.location) lines.push(`LOCATION:${escapeEventText(data.location)}`);
+  if (data.description) lines.push(`DESCRIPTION:${escapeEventText(data.description)}`);
 
   const start = fmt(data.startDate, data.startTime, data.allDay);
-  const end = fmt(data.endDate || data.startDate, data.endTime, data.allDay);
+  const endDate = data.endDate || data.startDate;
+  const hasEnd = data.allDay || data.endTime || endDate > data.startDate;
+  const end = hasEnd && fmt(data.allDay ? dayAfter(endDate) : endDate, data.endTime, data.allDay);
   if (start) {
     if (data.allDay) {
       lines.push(`DTSTART;VALUE=DATE:${start}`);

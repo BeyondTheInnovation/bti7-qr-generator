@@ -2,24 +2,10 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import type { Address } from "../vcard";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { searchAddress, type PhotonFeature } from "@/lib/address-search";
 
 interface Props {
   onSelect: (address: Partial<Address>) => void;
-}
-
-interface PhotonFeature {
-  geometry: { coordinates: [number, number] };
-  properties: {
-    name?: string;
-    housenumber?: string;
-    street?: string;
-    postcode?: string;
-    city?: string;
-    state?: string;
-    country?: string;
-    osm_value?: string;
-    extent?: number[];
-  };
 }
 
 /**
@@ -29,6 +15,7 @@ interface PhotonFeature {
 export default function AddressSearch({ onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhotonFeature[]>([]);
+  const [message, setMessage] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -36,28 +23,27 @@ export default function AddressSearch({ onSelect }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const search = useCallback(async (q: string) => {
+    abortRef.current?.abort();
     if (q.length < 3) {
       setResults([]);
+      setMessage("");
+      setLoading(false);
       return;
     }
-    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    try {
-      const res = await fetch(
-        `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en`,
-        { signal: controller.signal },
-      );
-      const data = await res.json();
-      setResults(data.features || []);
-      setOpen(true);
-    } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") return;
+    const outcome = await searchAddress(q, controller.signal);
+    if (outcome.status === "cancelled") return;
+    setLoading(false);
+    setOpen(true);
+    if (outcome.status === "failed") {
       setResults([]);
-    } finally {
-      setLoading(false);
+      setMessage("Search unavailable, fill the fields by hand");
+      return;
     }
+    setResults(outcome.features);
+    setMessage(outcome.features.length === 0 ? "No matches" : "");
   }, []);
 
   const handleInput = (value: string) => {
@@ -75,6 +61,10 @@ export default function AddressSearch({ onSelect }: Props) {
   }, []);
 
   const handleSelect = (feature: PhotonFeature) => {
+    clearTimeout(timerRef.current);
+    abortRef.current?.abort();
+    setLoading(false);
+
     const p = feature.properties;
     const [lng, lat] = feature.geometry.coordinates;
 
@@ -106,37 +96,44 @@ export default function AddressSearch({ onSelect }: Props) {
   }, []);
 
   return (
-    <div className="relative" ref={wrapperRef}>
-      <Input
-        value={query}
-        onChange={(e) => handleInput(e.target.value)}
-        onFocus={() => results.length > 0 && setOpen(true)}
-        placeholder="Search for an address or place..."
-      />
-      {loading && (
-        <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
-        </div>
+    <>
+      <div className="relative" ref={wrapperRef}>
+        <Input
+          value={query}
+          onChange={(e) => handleInput(e.target.value)}
+          onFocus={() => results.length > 0 && setOpen(true)}
+          placeholder="Search for an address or place..."
+        />
+        {loading && (
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
+          </div>
+        )}
+        {open && results.length > 0 && (
+          <Card className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto py-1">
+            <ul className="divide-y divide-border">
+              {results.map((r, i) => (
+                <li
+                  key={i}
+                  onClick={() => handleSelect(r)}
+                  className="cursor-pointer px-3 py-2 transition-colors hover:bg-muted/50"
+                >
+                  <span className="block text-sm font-medium text-foreground">
+                    {r.properties.name || r.properties.street || "Unknown"}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">{formatDetail(r)}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+      </div>
+      {message && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {message}
+        </p>
       )}
-      {open && results.length > 0 && (
-        <Card className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto py-1">
-          <ul className="divide-y divide-border">
-            {results.map((r, i) => (
-              <li
-                key={i}
-                onClick={() => handleSelect(r)}
-                className="cursor-pointer px-3 py-2 transition-colors hover:bg-muted/50"
-              >
-                <span className="block text-sm font-medium text-foreground">
-                  {r.properties.name || r.properties.street || "Unknown"}
-                </span>
-                <span className="block text-xs text-muted-foreground">{formatDetail(r)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </div>
+    </>
   );
 }
 

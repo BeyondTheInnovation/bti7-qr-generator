@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import { utf8ByteString } from "@/lib/utf8-byte-string";
 
 // ── QR Style ──
 
@@ -163,7 +164,7 @@ function createQRInstance(data: string, style: QRStyle): QRCodeStyling {
     width: PREVIEW_SIZE,
     height: PREVIEW_SIZE,
     type: "canvas",
-    data,
+    data: utf8ByteString(data),
     dotsOptions: { color: style.dotColor, type: style.dotType },
     backgroundOptions: {
       color: style.transparentBg ? "transparent" : style.bgColor,
@@ -226,7 +227,7 @@ export default function BulkVCard() {
           width: PREVIEW_SIZE,
           height: PREVIEW_SIZE,
           type: "svg",
-          data: firstEncoded,
+          data: utf8ByteString(firstEncoded),
           dotsOptions: { color: style.dotColor, type: style.dotType },
           backgroundOptions: {
             color: style.transparentBg ? "transparent" : style.bgColor,
