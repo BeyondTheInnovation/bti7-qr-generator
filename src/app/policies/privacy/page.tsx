@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCanonicalURL } from "@/seo";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
@@ -6,6 +7,7 @@ export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "Privacy policy for QR Code Generator. We do not collect, store, or transmit any personal data.",
+  alternates: { canonical: getCanonicalURL("policies/privacy") },
 };
 
 const currentYear = new Date().getFullYear();
