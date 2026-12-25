@@ -23,6 +23,7 @@ import {
   encode,
   hasData,
 } from "@/qr-types";
+import { isTooLong } from "@/lib/too-long";
 import {
   type VCardData,
   type PhoneEntry,
@@ -32,8 +33,10 @@ import {
   createEmptyAddress,
 } from "@/vcard";
 import { getSEO } from "@/seo";
+import { utf8ByteString } from "@/lib/utf8-byte-string";
 import AddressSearch from "@/components/AddressSearch";
 import LocationPin from "@/components/LocationPin";
+import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -466,6 +469,7 @@ export default function QRGenerator({ type }: { type?: string }) {
   const [style, setStyle] = useState<QRStyle>({ ...defaultStyle });
   const [activeSkin, setActiveSkin] = useState<string | null>("classic");
   const [scrolled, setScrolled] = useState(false);
+  const [tooLong, setTooLong] = useState(false);
   const formScrollRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const qrCode = useRef<QRCodeStyling | null>(null);
@@ -502,10 +506,11 @@ export default function QRGenerator({ type }: { type?: string }) {
     if (!qrRef.current) return;
     const timer = setTimeout(() => {
       try {
-        const data = ready && encoded ? encoded : "";
+        const data = ready && encoded ? utf8ByteString(encoded) : "";
         if (!data) {
           qrRef.current!.innerHTML = "";
           qrCode.current = null;
+          setTooLong(false);
           return;
         }
         qrCode.current = new QRCodeStyling({
@@ -539,8 +544,12 @@ export default function QRGenerator({ type }: { type?: string }) {
         });
         qrRef.current!.innerHTML = "";
         qrCode.current.append(qrRef.current!);
+        setTooLong(false);
       } catch (e) {
         console.warn("QR render failed:", e);
+        qrRef.current!.innerHTML = "";
+        qrCode.current = null;
+        setTooLong(isTooLong(e));
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -597,7 +606,10 @@ export default function QRGenerator({ type }: { type?: string }) {
 
   const downloadQR = (format: "png" | "svg") => {
     if (!qrCode.current || !ready) return;
-    qrCode.current.download({ name: `qr_${activeType}`, extension: format });
+    createPrintQR(qrCode.current._options).download({
+      name: `qr_${activeType}`,
+      extension: format,
+    });
   };
 
   // ── vCard helpers ──
@@ -814,14 +826,24 @@ export default function QRGenerator({ type }: { type?: string }) {
                       Fill in the form to generate a QR code
                     </span>
                   )}
+                  {ready && tooLong && (
+                    <p role="alert" className="px-4 text-center text-sm text-destructive">
+                      Too long for a QR code. Shorten it{style.logo && " or remove the logo"}.
+                    </p>
+                  )}
                 </div>
 
                 {ready && (
                   <div className="flex w-full gap-2">
-                    <Button className="flex-1" onClick={() => downloadQR("png")}>
+                    <Button className="flex-1" onClick={() => downloadQR("png")} disabled={tooLong}>
                       Download PNG
                     </Button>
-                    <Button variant="outline" className="flex-1" onClick={() => downloadQR("svg")}>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => downloadQR("svg")}
+                      disabled={tooLong}
+                    >
                       Download SVG
                     </Button>
                   </div>
