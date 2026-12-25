@@ -103,10 +103,6 @@ function refusal(reason: string) {
   return { content: [{ type: "text" as const, text: `Error: ${reason}` }], isError: true };
 }
 
-/**
- * Register all shared MCP tools on the given server instance.
- * These tools are used by both stdio (local) and HTTP (remote) transports.
- */
 export function registerTools(server: McpServer) {
   server.tool(
     "generate_vcard_qr",
@@ -186,7 +182,6 @@ export function registerTools(server: McpServer) {
       };
     },
   );
-  // ── Style params shared by all QR tools ──
   const styleParams = {
     width: z.number().optional().default(800).describe("QR image width in pixels"),
     skin: z
@@ -210,7 +205,6 @@ export function registerTools(server: McpServer) {
     openWorldHint: false as const,
   };
 
-  // ── URL QR Code ──
   server.tool(
     "generate_url_qr",
     "Generate a QR code for a URL or website link. Scanned to open in browser.",
@@ -239,7 +233,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Text QR Code ──
   server.tool(
     "generate_text_qr",
     "Generate a QR code containing plain text. Displays text when scanned — no internet needed.",
@@ -268,7 +261,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── WiFi QR Code ──
   server.tool(
     "generate_wifi_qr",
     "Generate a QR code for WiFi network credentials. Scan to connect — no password typing.",
@@ -304,7 +296,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Email QR Code ──
   server.tool(
     "generate_email_qr",
     "Generate a QR code that opens a pre-filled email. Scan to compose — recipient, subject, and body pre-set.",
@@ -335,7 +326,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Phone QR Code ──
   server.tool(
     "generate_phone_qr",
     "Generate a QR code that dials a phone number when scanned.",
@@ -361,7 +351,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── SMS QR Code ──
   server.tool(
     "generate_sms_qr",
     "Generate a QR code that opens a pre-filled text message. Scan to text.",
@@ -394,7 +383,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── Event QR Code ──
   server.tool(
     "generate_event_qr",
     "Generate a QR code for a calendar event. Scan to add to Google Calendar, Apple Calendar, or Outlook.",
@@ -442,7 +430,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── MeCard QR Code ──
   server.tool(
     "generate_mecard_qr",
     "Generate a MeCard QR code for compact contact sharing. Produces smaller QR codes than vCard.",
@@ -479,7 +466,6 @@ export function registerTools(server: McpServer) {
     },
   );
 
-  // ── X / Twitter Profile QR Code ──
   server.tool(
     "generate_xprofile_qr",
     "Generate a QR code linking to an X (Twitter) profile. Scan to open the profile.",

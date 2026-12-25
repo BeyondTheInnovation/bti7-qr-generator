@@ -1,13 +1,11 @@
-// SEO metadata per route — used by both client (h1/headings) and server (meta tag injection)
-
 export interface PageSEO {
   slug: string;
   title: string;
   description: string;
   h1: string;
   keywords: string;
-  useCase: string; // when to use this type
-  output: string; // what happens when scanned
+  useCase: string;
+  output: string;
 }
 
 const BASE_URL = "https://qr.beyondtheinnovation.com";

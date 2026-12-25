@@ -1,7 +1,3 @@
-/**
- * Skin color definitions shared between web UI, MCP, and CLI.
- * Maps skin name → QR code colors (dark = foreground dots, light = background).
- */
 export const SKIN_COLORS: Record<string, { darkColor: string; lightColor: string }> = {
   gold: { darkColor: "#ffd700", lightColor: "#1a1207" },
   neon: { darkColor: "#39ff14", lightColor: "#0d0d0d" },
@@ -22,10 +18,6 @@ export const SKIN_COLORS: Record<string, { darkColor: string; lightColor: string
 
 export const SKIN_NAMES = Object.keys(SKIN_COLORS) as [string, ...string[]];
 
-/**
- * Resolve final colors from skin + explicit overrides.
- * Priority: explicit color > skin > default (black/white).
- */
 export function resolveColors(params: { skin?: string; darkColor?: string; lightColor?: string }): {
   darkColor: string;
   lightColor: string;

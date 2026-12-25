@@ -58,7 +58,6 @@ function parsePhoneField(raw: string): PhoneEntry[] {
     .map((part) => {
       const trimmed = part.trim();
       const colonIdx = trimmed.indexOf(":");
-      // Check if before the colon is a known phone type
       if (colonIdx > 0) {
         const maybeType = trimmed.slice(0, colonIdx).toUpperCase();
         if (["CELL", "WORK", "HOME", "FAX"].includes(maybeType)) {
@@ -98,12 +97,10 @@ export function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: 
   }
   if (rows.length < 2) return { contacts: [], errors };
 
-  // Parse header
   const headers = rows[0].map((h) => h.trim().toLowerCase());
   const colMap = new Map<string, number>();
   headers.forEach((h, i) => colMap.set(h, i));
 
-  // Check for required columns
   const hasNameCols = colMap.has("firstname") || colMap.has("lastname") || colMap.has("org");
   if (!hasNameCols) {
     return {
@@ -121,7 +118,7 @@ export function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: 
   const contacts: VCardData[] = [];
   for (let i = 1; i < rows.length; i++) {
     const fields = rows[i];
-    if (fields.length === 1 && !fields[0].trim()) continue; // skip empty lines
+    if (fields.length === 1 && !fields[0].trim()) continue;
 
     const street = get(fields, "street");
     const street2 = get(fields, "street2");

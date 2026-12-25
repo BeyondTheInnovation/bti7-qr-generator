@@ -21,8 +21,6 @@ const AUTHOR_NAME = "So";
 const AUTHOR_URL = "https://github.com/Sokanon";
 const SITE_NAME = "QR Code Generator";
 
-// ─── Static generation ──────────────────────────────────────────────────────
-
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
@@ -63,8 +61,6 @@ export async function generateMetadata({
   };
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
 function nodeToText(children: React.ReactNode): string {
   if (typeof children === "string") return children;
   if (Array.isArray(children)) return children.map(nodeToText).join("");
@@ -74,17 +70,12 @@ function nodeToText(children: React.ReactNode): string {
   return "";
 }
 
-// ─── rehype-pretty-code config ──────────────────────────────────────────────
-
 const prettyCodeOptions: PrettyCodeOptions = {
   theme: { dark: "github-dark", light: "github-light" },
   keepBackground: false,
 };
 
-// ─── MDX components ─────────────────────────────────────────────────────────
-
 const mdxComponents = {
-  // ── Headings (auto-generate IDs for ToC linking) ──────────────────────────
   h2: ({ children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
     const id = slugify(nodeToText(children));
     return (
@@ -110,7 +101,6 @@ const mdxComponents = {
     );
   },
 
-  // ── Text ──────────────────────────────────────────────────────────────────
   p: ({ children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
     <p className="text-foreground leading-[1.75] mb-4 text-[15px]" {...props}>
       {children}
@@ -137,7 +127,6 @@ const mdxComponents = {
     </strong>
   ),
 
-  // ── Links (external opens in new tab) ─────────────────────────────────────
   a: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
     const isExternal = href && (href.startsWith("http") || href.startsWith("//"));
     return (
@@ -152,7 +141,6 @@ const mdxComponents = {
     );
   },
 
-  // ── Blockquote ────────────────────────────────────────────────────────────
   blockquote: ({ children, ...props }: React.HTMLAttributes<HTMLElement>) => (
     <blockquote
       className="border-l-4 border-primary bg-primary/5 pl-4 pr-3 py-3 my-5 italic text-muted-foreground text-[15px]"
@@ -162,7 +150,6 @@ const mdxComponents = {
     </blockquote>
   ),
 
-  // ── Tables ────────────────────────────────────────────────────────────────
   table: ({ children, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
     <div className="overflow-x-auto my-6 border border-border">
       <table className="w-full border-collapse text-sm" {...props}>
@@ -194,12 +181,10 @@ const mdxComponents = {
     </tr>
   ),
 
-  // ── Code blocks ───────────────────────────────────────────────────────────
   pre: ({ children, ...props }: React.HTMLAttributes<HTMLPreElement>) => (
     <CodeBlock {...props}>{children}</CodeBlock>
   ),
   code: ({ children, className, ...props }: React.HTMLAttributes<HTMLElement>) => {
-    // Fenced code blocks (inside <pre>) — has a language class from rehype-pretty-code
     if (className?.startsWith("language-")) {
       return (
         <code className={cn("font-mono text-[13px]", className)} {...props}>
@@ -207,7 +192,6 @@ const mdxComponents = {
         </code>
       );
     }
-    // Inline code
     return (
       <code
         className="bg-muted text-foreground rounded px-1.5 py-0.5 font-mono text-[13px]"
@@ -218,13 +202,10 @@ const mdxComponents = {
     );
   },
 
-  // ── Horizontal rule ───────────────────────────────────────────────────────
   hr: (props: React.HTMLAttributes<HTMLHRElement>) => (
     <hr className="border-border my-8" {...props} />
   ),
 };
-
-// ─── Page ───────────────────────────────────────────────────────────────────
 
 export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -240,8 +221,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   const authorName = post.author ?? AUTHOR_NAME;
   const ogImageUrl = `${BASE_URL}/blog/${slug}/opengraph-image`;
-
-  // ── JSON-LD schemas ─────────────────────────────────────────────────────
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -295,7 +274,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      {/* JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
@@ -311,9 +289,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         />
       )}
 
-      {/* Main grid: ToC sidebar | article | TLDR sidebar */}
       <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr] xl:grid-cols-[200px_1fr_260px]">
-        {/* ── Left: Table of Contents ── */}
         <aside className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto">
           <div className="hidden lg:block">
             <div className="px-5 py-3 border-b border-border">
@@ -327,16 +303,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             </div>
             <BlogToC headings={headings} variant="sidebar" />
           </div>
-          {/* Mobile: inline collapsible */}
           <div className="lg:hidden px-5 py-3">
             <BlogToC headings={headings} variant="inline" />
           </div>
         </aside>
 
-        {/* ── Center: Article content ── */}
         <div className="flex-1 overflow-y-auto">
           <div className="px-8 py-8 max-w-3xl">
-            {/* Article header */}
             <div className="mb-8">
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -358,10 +331,8 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <p className="text-base text-muted-foreground leading-relaxed">{post.description}</p>
             </div>
 
-            {/* Divider */}
             <div className="mb-8 h-px bg-border" />
 
-            {/* Article */}
             <article className="min-w-0">
               <MDXRemote
                 source={post.content}
@@ -375,7 +346,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               />
             </article>
 
-            {/* Related posts */}
             {related.length > 0 && (
               <div className="mt-16">
                 <div className="h-px bg-border mb-8" />
@@ -402,7 +372,6 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           </div>
         </div>
 
-        {/* ── Right: TLDR panel ── */}
         <aside className="hidden xl:block border-l border-border overflow-y-auto">
           <div className="px-5 py-4 border-b border-border">
             <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">

@@ -7,7 +7,7 @@ export interface TocHeading {
 export function slugify(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[*_`[\]()]/g, "") // strip markdown formatting chars
+    .replace(/[*_`[\]()]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 }
@@ -21,7 +21,6 @@ export function extractHeadings(content: string): TocHeading[] {
     const level = match[1].length as 2 | 3;
     const raw = match[2].trim();
 
-    // Skip FAQ-style questions — too long for ToC
     if (raw.startsWith("Q: ")) continue;
 
     // Strip markdown formatting so text/ID matches rendered MDX output

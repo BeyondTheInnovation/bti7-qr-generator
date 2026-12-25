@@ -65,7 +65,6 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
     router.replace(url, { scroll: false });
   }
 
-  // Build rows of 3 (xl), filling empty slots in the last row
   const rows: (BlogPostMeta | null)[][] = [];
   for (let i = 0; i < filtered.length; i += 3) {
     const row: (BlogPostMeta | null)[] = filtered.slice(i, i + 3);
@@ -75,7 +74,6 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
 
   return (
     <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr]">
-      {/* ── Left: Tag navigation ── */}
       <nav
         className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto"
         aria-label="Blog tags"
@@ -104,7 +102,6 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
         </div>
       </nav>
 
-      {/* ── Right: Post grid ── */}
       <div className="flex-1 overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h1 className="text-sm font-semibold text-foreground uppercase tracking-wide">
@@ -118,12 +115,10 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
         {filtered.length === 0 ? (
           <p className="text-muted-foreground text-sm p-6">No posts with this tag yet.</p>
         ) : filtered.length === 1 ? (
-          /* Single post — full width, bordered */
           <div className="border-b border-border">
             <PostCard post={filtered[0]} />
           </div>
         ) : (
-          /* Multiple posts — grid with rows */
           <div>
             {rows.map((row, rowIdx) => (
               <div
@@ -139,10 +134,8 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
                       key={post.slug}
                       className={cn(
                         colIdx < row.length - 1 && "md:border-r border-border",
-                        // on md (2-col), only first gets right border
                         colIdx === 0 && "md:border-r",
                         colIdx === 1 && "md:border-r-0 xl:border-r",
-                        // mobile: top border between stacked cards
                         colIdx > 0 && "max-md:border-t border-border",
                       )}
                     >
@@ -160,7 +153,6 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
                 )}
               </div>
             ))}
-            {/* Bottom border on the grid */}
             <div className="border-b border-border" />
           </div>
         )}

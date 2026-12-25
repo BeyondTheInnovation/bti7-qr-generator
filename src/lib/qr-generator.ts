@@ -20,9 +20,6 @@ const defaults: Required<QROptions> = {
   lightColor: "#ffffff",
 };
 
-/**
- * Generate a QR code PNG buffer from vCard data.
- */
 export async function generateQRBuffer(data: VCardData, opts: QROptions = {}): Promise<Buffer> {
   if (!hasMinimumData(data)) {
     throw new Error("Need at least a first name, last name, or organization");
@@ -42,17 +39,11 @@ export async function generateQRBuffer(data: VCardData, opts: QROptions = {}): P
   return buffer;
 }
 
-/**
- * Generate a QR code and return as a base64-encoded PNG string.
- */
 export async function generateQRBase64(data: VCardData, opts: QROptions = {}): Promise<string> {
   const buffer = await generateQRBuffer(data, opts);
   return buffer.toString("base64");
 }
 
-/**
- * Generate a QR code and write it to a file.
- */
 export async function generateQRToFile(
   data: VCardData,
   outputPath: string,
@@ -63,9 +54,6 @@ export async function generateQRToFile(
   writeFileSync(outputPath, buffer);
 }
 
-/**
- * Generate a QR code PNG as base64 from a raw string.
- */
 export async function generateQRFromStringBase64(
   content: string,
   opts: QROptions = {},
@@ -81,9 +69,6 @@ export async function generateQRFromStringBase64(
   return buffer.toString("base64");
 }
 
-/**
- * Generate the raw vCard string without QR encoding.
- */
 export function generateVCardString(data: VCardData): string {
   if (!hasMinimumData(data)) {
     throw new Error("Need at least a first name, last name, or organization");

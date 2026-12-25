@@ -8,10 +8,6 @@ interface Props {
   onSelect: (address: Partial<Address>) => void;
 }
 
-/**
- * Address search using Photon (Komoot) — free, no API key, OpenStreetMap-backed.
- * Returns structured address components + lat/lng for GEO field.
- */
 export default function AddressSearch({ onSelect }: Props) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PhotonFeature[]>([]);
@@ -52,7 +48,6 @@ export default function AddressSearch({ onSelect }: Props) {
     timerRef.current = setTimeout(() => search(value), 300);
   };
 
-  // Cleanup timer and inflight requests on unmount
   useEffect(() => {
     return () => {
       clearTimeout(timerRef.current);
@@ -84,7 +79,6 @@ export default function AddressSearch({ onSelect }: Props) {
     setOpen(false);
   };
 
-  // Close dropdown on outside click
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target as Node)) {

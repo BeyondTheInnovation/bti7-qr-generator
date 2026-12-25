@@ -26,7 +26,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  // Static pages
   const staticPages: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}/vcard/bulk`,
