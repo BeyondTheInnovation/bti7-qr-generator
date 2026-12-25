@@ -1,10 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import type { Metadata } from "next";
 import sitemap from "./sitemap";
 
-const pages: Record<
-  string,
-  () => Promise<{ metadata?: { alternates?: { canonical?: unknown } } }>
-> = {
+const pages: Record<string, () => Promise<{ metadata?: Metadata }>> = {
   "/": () => import("./page"),
   "/docs/mcp": () => import("./docs/mcp/page"),
   "/policies/privacy": () => import("./policies/privacy/page"),

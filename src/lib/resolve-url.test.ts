@@ -8,7 +8,8 @@ function request(url?: string): Request {
 }
 
 function mockFetch(response: () => Response | Promise<Response>) {
-  return spyOn(globalThis, "fetch").mockImplementation((async () => response()) as typeof fetch);
+  return spyOn(globalThis, "fetch").mockImplementation((async () =>
+    response()) as unknown as typeof fetch);
 }
 
 afterEach(() => {
