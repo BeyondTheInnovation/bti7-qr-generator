@@ -121,6 +121,7 @@ export default function LocationPin({ value, onChange }: Props) {
         </div>
         {status === "idle" || status === "error" ? (
           <Button
+            key="pin"
             type="button"
             variant="outline"
             size="sm"
@@ -132,6 +133,7 @@ export default function LocationPin({ value, onChange }: Props) {
           </Button>
         ) : (
           <Button
+            key="clear"
             type="button"
             variant="ghost"
             size="sm"

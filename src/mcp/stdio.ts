@@ -101,6 +101,7 @@ server.tool(
             text: `Error: Output path must be within the current working directory (${cwd})`,
           },
         ],
+        isError: true,
       };
     }
 

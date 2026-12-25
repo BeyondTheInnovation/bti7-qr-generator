@@ -1,7 +1,9 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { getPost, getAllPosts } from "@/lib/blog";
+import { formatPostDate } from "@/lib/blog-date";
 import { extractHeadings, slugify } from "@/lib/toc";
+import { extractFaq } from "@/lib/faq";
 import { BlogToC } from "@/components/BlogToC";
 import { BlogTag } from "@/components/BlogTag";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -57,14 +59,6 @@ export async function generateMetadata({
       images: [{ url: ogImageUrl, alt: post.title }],
     },
   };
-}
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
 }
 
 function nodeToText(children: React.ReactNode): string {
@@ -268,27 +262,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
     },
   };
 
-  const faqQAMatches = [...post.content.matchAll(/^##\s+(.+)\n+\*\*Quick answer:\*\*\s+(.+)/gm)];
-  const faqQAItems = faqQAMatches.map(([, question, answer]) => ({
-    "@type": "Question" as const,
-    name: question.trim(),
-    acceptedAnswer: { "@type": "Answer" as const, text: answer.trim() },
+  const faqItems = extractFaq(post.content).map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer },
   }));
-
-  const faqQMatches = [...post.content.matchAll(/###\s+Q:\s+(.+)\n+([\s\S]+?)(?=\n###|\n##|$)/g)];
-  const faqQItems = faqQMatches.map(([, question, answer]) => ({
-    "@type": "Question" as const,
-    name: question.trim(),
-    acceptedAnswer: {
-      "@type": "Answer" as const,
-      text: answer.replace(/\*\*/g, "").trim().slice(0, 500),
-    },
-  }));
-
-  const allFaqItems = [...faqQAItems, ...faqQItems];
   const faqSchema =
-    allFaqItems.length > 0
-      ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: allFaqItems }
+    faqItems.length > 0
+      ? { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqItems }
       : null;
 
   return (
@@ -333,7 +314,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Calendar className="size-3" />
-                  {formatDate(post.date)}
+                  {formatPostDate(post.date)}
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Clock className="size-3" />

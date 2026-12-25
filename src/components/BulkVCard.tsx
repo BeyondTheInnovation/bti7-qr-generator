@@ -7,20 +7,17 @@ import QRCodeStyling, {
   type CornerDotType,
 } from "qr-code-styling";
 import JSZip from "jszip";
-import {
-  type VCardData,
-  type PhoneEntry,
-  type EmailEntry,
-  type Address,
-  buildVCard,
-  hasMinimumData,
-} from "@/vcard";
+import { buildVCard } from "@/vcard";
+import { contactFileNames, parseCSVContacts, parseJSONContacts } from "@/lib/bulk-contacts";
+import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { isTooLong } from "@/lib/too-long";
 import { Slider } from "@/components/ui/slider";
+import { utf8ByteString } from "@/lib/utf8-byte-string";
 
 interface QRStyle {
   dotColor: string;
@@ -70,8 +67,8 @@ const cornerDotTypes: { label: string; value: CornerDotType }[] = [
 
 type InputMode = "csv" | "json";
 
-const MAX_CONTACTS = 500;
 const VISIBLE_CONTACTS = 20;
+const PREVIEW_SIZE = 280;
 
 const CSV_EXAMPLE = `firstName,lastName,prefix,suffix,org,title,phone,email,street,street2,city,state,zip,country,poBox,geo,url,note
 John,Doe,,Mr.,Acme Corp,Software Engineer,CELL:+1 234 567 8900,WORK:john@acme.com,123 Main St,,Dubai,Dubai,00000,UAE,,,https://acme.com,
@@ -155,264 +152,12 @@ Output ONLY the JSON array, no markdown, no explanation. I need contacts for the
 
 [LIST YOUR PEOPLE HERE]`;
 
-function parseCSVLine(line: string): string[] {
-  const fields: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (i + 1 < line.length && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        current += ch;
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ",") {
-        fields.push(current);
-        current = "";
-      } else {
-        current += ch;
-      }
-    }
-  }
-  fields.push(current);
-  return fields;
-}
-
-function parsePhoneField(raw: string): PhoneEntry[] {
-  if (!raw.trim()) return [{ type: "CELL", value: "" }];
-  return raw
-    .split("|")
-    .map((part) => {
-      const trimmed = part.trim();
-      const colonIdx = trimmed.indexOf(":");
-      if (colonIdx > 0) {
-        const maybeType = trimmed.slice(0, colonIdx).toUpperCase();
-        if (["CELL", "WORK", "HOME", "FAX"].includes(maybeType)) {
-          return { type: maybeType, value: trimmed.slice(colonIdx + 1).trim() };
-        }
-      }
-      return { type: "CELL", value: trimmed };
-    })
-    .filter((p) => p.value);
-}
-
-function parseEmailField(raw: string): EmailEntry[] {
-  if (!raw.trim()) return [{ type: "WORK", value: "" }];
-  return raw
-    .split("|")
-    .map((part) => {
-      const trimmed = part.trim();
-      const colonIdx = trimmed.indexOf(":");
-      if (colonIdx > 0) {
-        const maybeType = trimmed.slice(0, colonIdx).toUpperCase();
-        if (["WORK", "HOME"].includes(maybeType)) {
-          return { type: maybeType, value: trimmed.slice(colonIdx + 1).trim() };
-        }
-      }
-      return { type: "WORK", value: trimmed };
-    })
-    .filter((e) => e.value);
-}
-
-function parseCSVContacts(csv: string): { contacts: VCardData[]; errors: string[] } {
-  const errors: string[] = [];
-  const lines = csv
-    .trim()
-    .split("\n")
-    .map((l) => l.replace(/\r$/, ""));
-  if (lines.length < 2) return { contacts: [], errors: [] };
-
-  const headers = parseCSVLine(lines[0]).map((h) => h.trim().toLowerCase());
-  const colMap = new Map<string, number>();
-  headers.forEach((h, i) => colMap.set(h, i));
-
-  const hasNameCols = colMap.has("firstname") || colMap.has("lastname") || colMap.has("org");
-  if (!hasNameCols) {
-    return {
-      contacts: [],
-      errors: ["CSV must have at least one of: firstName, lastName, or org columns"],
-    };
-  }
-
-  const get = (fields: string[], col: string) => {
-    const idx = colMap.get(col);
-    if (idx === undefined || idx >= fields.length) return "";
-    return fields[idx].trim();
-  };
-
-  const contacts: VCardData[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-
-    const fields = parseCSVLine(lines[i]);
-
-    const street = get(fields, "street");
-    const street2 = get(fields, "street2");
-    const city = get(fields, "city");
-    const state = get(fields, "state");
-    const zip = get(fields, "zip");
-    const country = get(fields, "country");
-    const poBox = get(fields, "pobox");
-    const geo = get(fields, "geo");
-    const hasAddress = [street, street2, city, state, zip, country, poBox, geo].some(Boolean);
-
-    const contact: VCardData = {
-      firstName: get(fields, "firstname"),
-      lastName: get(fields, "lastname"),
-      prefix: get(fields, "prefix"),
-      suffix: get(fields, "suffix"),
-      org: get(fields, "org"),
-      title: get(fields, "title"),
-      phones: parsePhoneField(get(fields, "phone")),
-      emails: parseEmailField(get(fields, "email")),
-      addresses: hasAddress
-        ? [
-            {
-              type: "WORK",
-              street,
-              street2,
-              city,
-              state,
-              zip,
-              country,
-              poBox,
-              geo,
-            },
-          ]
-        : [],
-      url: get(fields, "url"),
-      note: get(fields, "note"),
-    };
-
-    if (!hasMinimumData(contact)) {
-      errors.push(`Row ${i + 1}: needs at least a first name, last name, or organization`);
-      continue;
-    }
-
-    contacts.push(contact);
-  }
-
-  if (contacts.length > MAX_CONTACTS) {
-    return {
-      contacts: [],
-      errors: [
-        `Maximum ${MAX_CONTACTS} contacts per batch. Please split your data into smaller files.`,
-      ],
-    };
-  }
-
-  return { contacts, errors };
-}
-
-function parseJSONContacts(json: string): { contacts: VCardData[]; errors: string[] } {
-  const errors: string[] = [];
-  if (!json.trim()) return { contacts: [], errors: [] };
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch (e) {
-    return { contacts: [], errors: [`Invalid JSON: ${(e as Error).message}`] };
-  }
-
-  if (!Array.isArray(parsed)) {
-    return { contacts: [], errors: ["Expected a JSON array of contacts"] };
-  }
-
-  const contacts: VCardData[] = [];
-  for (let i = 0; i < parsed.length; i++) {
-    const item = parsed[i];
-    if (typeof item !== "object" || item === null) {
-      errors.push(`Contact ${i + 1}: must be an object`);
-      continue;
-    }
-
-    const contact: VCardData = {
-      firstName: String(item.firstName ?? ""),
-      lastName: String(item.lastName ?? ""),
-      prefix: String(item.prefix ?? ""),
-      suffix: String(item.suffix ?? ""),
-      org: String(item.org ?? ""),
-      title: String(item.title ?? ""),
-      phones: Array.isArray(item.phones)
-        ? item.phones.map((p: unknown) => ({
-            type: String((p as PhoneEntry)?.type ?? "CELL"),
-            value: String((p as PhoneEntry)?.value ?? ""),
-          }))
-        : [{ type: "CELL", value: "" }],
-      emails: Array.isArray(item.emails)
-        ? item.emails.map((e: unknown) => ({
-            type: String((e as EmailEntry)?.type ?? "WORK"),
-            value: String((e as EmailEntry)?.value ?? ""),
-          }))
-        : [{ type: "WORK", value: "" }],
-      addresses: Array.isArray(item.addresses)
-        ? item.addresses.map((a: unknown) => ({
-            type: String((a as Address)?.type ?? "WORK"),
-            street: String((a as Address)?.street ?? ""),
-            street2: String((a as Address)?.street2 ?? ""),
-            city: String((a as Address)?.city ?? ""),
-            state: String((a as Address)?.state ?? ""),
-            zip: String((a as Address)?.zip ?? ""),
-            country: String((a as Address)?.country ?? ""),
-            poBox: String((a as Address)?.poBox ?? ""),
-            geo: (a as Address)?.geo ? String((a as Address).geo) : "",
-          }))
-        : [],
-      url: String(item.url ?? ""),
-      note: String(item.note ?? ""),
-    };
-
-    if (!hasMinimumData(contact)) {
-      errors.push(`Contact ${i + 1}: needs at least a first name, last name, or organization`);
-      continue;
-    }
-
-    contacts.push(contact);
-  }
-
-  if (contacts.length > MAX_CONTACTS) {
-    return {
-      contacts: [],
-      errors: [
-        `Maximum ${MAX_CONTACTS} contacts per batch. Please split your data into smaller files.`,
-      ],
-    };
-  }
-
-  return { contacts, errors };
-}
-
-function sanitizeFilename(name: string): string {
-  return name
-    .replace(/[^a-zA-Z0-9_-]/g, "_")
-    .replace(/_+/g, "_")
-    .replace(/^_|_$/g, "");
-}
-
-function getContactFilename(contact: VCardData, index: number): string {
-  const parts = [contact.firstName, contact.lastName].filter(Boolean);
-  if (parts.length > 0) return sanitizeFilename(parts.join("_"));
-  if (contact.org) return sanitizeFilename(contact.org);
-  return `contact_${index + 1}`;
-}
-
 function createQRInstance(data: string, style: QRStyle): QRCodeStyling {
-  return new QRCodeStyling({
-    width: 1024,
-    height: 1024,
+  return createPrintQR({
+    width: PREVIEW_SIZE,
+    height: PREVIEW_SIZE,
     type: "canvas",
-    data,
+    data: utf8ByteString(data),
     dotsOptions: { color: style.dotColor, type: style.dotType },
     backgroundOptions: {
       color: style.transparentBg ? "transparent" : style.bgColor,
@@ -447,6 +192,7 @@ export default function BulkVCard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [expandedAtCount, setExpandedAtCount] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [previewTooLong, setPreviewTooLong] = useState(false);
 
   const { contacts, errors } = useMemo(
     () => (mode === "csv" ? parseCSVContacts(input) : parseJSONContacts(input)),
@@ -458,6 +204,10 @@ export default function BulkVCard() {
     if (contacts.length === 0) return "";
     return buildVCard(contacts[0]);
   }, [contacts]);
+  const [lastZip, setLastZip] = useState<{ contacts: typeof contacts; leftOut: string[] } | null>(
+    null,
+  );
+  const leftOut = lastZip?.contacts === contacts ? lastZip.leftOut : [];
 
   useEffect(() => {
     if (!firstEncoded) {
@@ -469,10 +219,10 @@ export default function BulkVCard() {
     const timer = setTimeout(() => {
       try {
         qrCode.current = new QRCodeStyling({
-          width: 280,
-          height: 280,
+          width: PREVIEW_SIZE,
+          height: PREVIEW_SIZE,
           type: "svg",
-          data: firstEncoded,
+          data: utf8ByteString(firstEncoded),
           dotsOptions: { color: style.dotColor, type: style.dotType },
           backgroundOptions: {
             color: style.transparentBg ? "transparent" : style.bgColor,
@@ -495,8 +245,12 @@ export default function BulkVCard() {
         });
         el.innerHTML = "";
         qrCode.current.append(el);
+        setPreviewTooLong(false);
       } catch (e) {
         console.warn("QR render failed:", e);
+        el.innerHTML = "";
+        qrCode.current = null;
+        setPreviewTooLong(isTooLong(e));
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -573,19 +327,30 @@ export default function BulkVCard() {
       if (contacts.length === 0) return;
       setGenerating(format);
       setProgress({ current: 0, total: contacts.length });
+      setLastZip(null);
 
       try {
+        const tooLong: string[] = [];
         const zip = new JSZip();
+        const fileNames = contactFileNames(contacts);
 
         for (let i = 0; i < contacts.length; i++) {
           setProgress({ current: i + 1, total: contacts.length });
           const vcard = buildVCard(contacts[i]);
-          const qr = createQRInstance(vcard, style);
+          let qr: QRCodeStyling;
+          try {
+            qr = createQRInstance(vcard, style);
+          } catch (e) {
+            if (!isTooLong(e)) throw e;
+            const { firstName, lastName, org } = contacts[i];
+            const name = [firstName, lastName].filter(Boolean).join(" ") || org;
+            tooLong.push(`Contact ${i + 1} (${name})`);
+            continue;
+          }
 
           const blob = await qr.getRawData(format);
           if (blob) {
-            const filename = getContactFilename(contacts[i], i);
-            zip.file(`${filename}.${format}`, blob);
+            zip.file(`${fileNames[i]}.${format}`, blob);
           }
 
           // Yield main thread every 10 contacts to allow GC and UI updates
@@ -595,11 +360,14 @@ export default function BulkVCard() {
           }
         }
 
+        setLastZip({ contacts, leftOut: tooLong });
+        if (tooLong.length === contacts.length) return;
+
         const zipBlob = await zip.generateAsync({ type: "blob" });
         const url = URL.createObjectURL(zipBlob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `vcard_qr_codes_${contacts.length}_${format}.zip`;
+        a.download = `vcard_qr_codes_${contacts.length - tooLong.length}_${format}.zip`;
         a.click();
         URL.revokeObjectURL(url);
       } catch (e) {
@@ -615,8 +383,8 @@ export default function BulkVCard() {
 
   const downloadPreview = (format: "png" | "svg") => {
     if (!qrCode.current || contacts.length === 0) return;
-    const filename = getContactFilename(contacts[0], 0);
-    qrCode.current.download({ name: filename, extension: format });
+    const [filename] = contactFileNames(contacts);
+    createPrintQR(qrCode.current._options).download({ name: filename, extension: format });
   };
 
   const aiPrompt = mode === "csv" ? CSV_AI_PROMPT : JSON_AI_PROMPT;
@@ -866,17 +634,28 @@ export default function BulkVCard() {
                 ) : (
                   <div ref={qrRef} />
                 )}
+                {firstEncoded && previewTooLong && (
+                  <p role="alert" className="px-4 text-center text-sm text-destructive">
+                    Too long for a QR code. Shorten this contact
+                    {style.logo && " or remove the logo"}.
+                  </p>
+                )}
               </div>
 
               {contacts.length > 0 && (
                 <div className="flex w-full gap-2">
-                  <Button className="flex-1" onClick={() => downloadPreview("png")}>
+                  <Button
+                    className="flex-1"
+                    onClick={() => downloadPreview("png")}
+                    disabled={previewTooLong}
+                  >
                     Download PNG
                   </Button>
                   <Button
                     variant="outline"
                     className="flex-1"
                     onClick={() => downloadPreview("svg")}
+                    disabled={previewTooLong}
                   >
                     Download SVG
                   </Button>
@@ -916,6 +695,14 @@ export default function BulkVCard() {
                     className="h-full bg-foreground transition-all duration-300"
                     style={{ width: `${(progress.current / progress.total) * 100}%` }}
                   />
+                </div>
+              )}
+              {leftOut.length > 0 && (
+                <div role="alert" className="mt-3 space-y-2 text-xs text-destructive">
+                  <p>Too long for a QR code, left out of the ZIP:</p>
+                  {leftOut.map((contact) => (
+                    <p key={contact}>{contact}</p>
+                  ))}
                 </div>
               )}
             </div>
@@ -1039,6 +826,7 @@ export default function BulkVCard() {
             {style.logo ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
+                  {/* oxlint-disable-next-line nextjs/no-img-element -- an uploaded picture has no URL to optimize */}
                   <img
                     src={style.logo}
                     alt="Logo"

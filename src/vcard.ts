@@ -67,7 +67,7 @@ function escapeValue(value: string): string {
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
-    .replace(/\n/g, "\\n");
+    .replace(/\r\n|\r|\n/g, "\\n");
 }
 
 /** RFC 2426 fixes the ADR order: PO Box;Extended Address;Street;City;Region;Postal Code;Country */
@@ -84,9 +84,8 @@ export function buildVCard(data: VCardData): string {
   const suffix = escapeValue(data.suffix);
   lines.push(`N:${lastName};${firstName};;${prefix};${suffix}`);
 
-  const fullName = [data.prefix, data.firstName, data.lastName, data.suffix]
-    .filter(Boolean)
-    .join(" ");
+  const fullName =
+    [data.prefix, data.firstName, data.lastName, data.suffix].filter(Boolean).join(" ") || data.org;
   if (fullName) {
     lines.push(`FN:${escapeValue(fullName)}`);
   }
@@ -145,7 +144,9 @@ export function buildVCard(data: VCardData): string {
       }
 
       if (addr.geo) {
-        lines.push(`GEO:${addr.geo}`);
+        lines.push(
+          `GEO:${addr.geo.trim().replace(/^([-+]?[\d.]+)\s*,\s*([-+]?[\d.]+)$/, "$1;$2")}`,
+        );
       }
     }
   }
@@ -163,7 +164,7 @@ export function buildVCard(data: VCardData): string {
   lines.push("END:VCARD");
 
   // vCard spec requires \r\n line endings
-  return lines.join("\r\n");
+  return lines.map((line) => line.replace(/[\r\n]/g, "")).join("\r\n");
 }
 
 export function hasMinimumData(data: VCardData): boolean {

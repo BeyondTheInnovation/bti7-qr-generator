@@ -62,10 +62,6 @@ export async function resolveShortLink(shortUrl: string): Promise<string> {
   return data.resolved;
 }
 
-export function formatCoords(lat: number, lng: number): string {
-  return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-}
-
 /** RFC 2426 separates GEO with a semicolon, not a comma. */
 export function toVCardGeo(lat: number, lng: number): string {
   return `${lat};${lng}`;
