@@ -41,16 +41,13 @@ export default function PrivacyPolicy() {
           <section>
             <h2 className="text-xl font-semibold mb-3">Data We Collect</h2>
             <p className="mb-3">
-              <strong>
-                We do not store what you put in a QR code. We do measure visits to the website.
-              </strong>
+              <strong>We do not store what you put in a QR code.</strong>
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>
                 <strong>QR code generation</strong> happens entirely in your browser (web app) or on
-                your local machine (CLI). The content of your QR codes is not sent to our servers.
-                The address and location fields are the exceptions, described under Third-Party
-                Services.
+                your local machine (CLI). Apart from address and location lookups, the content of
+                your QR codes is not sent to our servers.
               </li>
               <li>
                 <strong>MCP server requests</strong> are processed in-memory and not logged or
@@ -59,11 +56,8 @@ export default function PrivacyPolicy() {
                 returned.
               </li>
               <li>
-                <strong>Visits to the website</strong> are measured with Google Analytics, which
-                sets cookies (<code>_ga</code> and <code>_ga_*</code>) to tell visitors apart, and
-                with Cloudflare Web Analytics. They receive details such as the page you visit, your
-                browser and device, and your approximate location. The CLI and MCP server load
-                neither.
+                <strong>Website visits</strong> are measured with analytics services, including
+                Google Analytics, which uses cookies to help us understand how the website is used.
               </li>
               <li>
                 <strong>No accounts or sign-ups</strong> are required.
@@ -114,37 +108,20 @@ export default function PrivacyPolicy() {
 
           <section>
             <h2 className="text-xl font-semibold mb-3">Third-Party Services</h2>
-            <p className="mb-3">Your browser contacts these services when you use the website:</p>
-            <ul className="list-disc pl-6 space-y-2">
-              <li>
-                <strong>Google Analytics</strong> and <strong>Cloudflare Web Analytics</strong> on
-                every page, to count visits. See Google&apos;s{" "}
-                <a
-                  href="https://policies.google.com/technologies/partner-sites"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-4 hover:text-[var(--foreground)]"
-                >
-                  explanation of how it uses this data
-                </a>
-                .
-              </li>
-              <li>
-                <strong>GitHub</strong> on every page, to show the project&apos;s star count and
-                picture.
-              </li>
-              <li>
-                <strong>Komoot Photon</strong> when you type in the address field. What you type is
-                sent to{" "}
-                <code className="rounded bg-[var(--muted)] px-1.5 py-0.5 text-sm">
-                  photon.komoot.io
-                </code>{" "}
-                to suggest addresses.
-              </li>
-            </ul>
-            <p className="mt-3">
-              If you paste a short Google Maps link in the location field, our server opens it to
-              read the coordinates and does not keep it.
+            <p>
+              We use third-party services for analytics, address suggestions and some page content.
+              They may receive standard information such as your IP address and browser type, and
+              any address you search for. Each service handles data under its own privacy policy,
+              including{" "}
+              <a
+                href="https://policies.google.com/technologies/partner-sites"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 hover:text-[var(--foreground)]"
+              >
+                Google
+              </a>
+              .
             </p>
           </section>
 
@@ -152,9 +129,8 @@ export default function PrivacyPolicy() {
             <h2 className="text-xl font-semibold mb-3">Data Retention</h2>
             <p>
               We do not keep the content of your QR codes. They are generated client-side or
-              in-memory on the server and are never stored. Google and Cloudflare keep the visit
-              data under their own policies. You can delete the Google Analytics cookies in your
-              browser at any time.
+              in-memory on the server and are never stored. Analytics data is kept by the providers
+              under their own policies.
             </p>
           </section>
 
