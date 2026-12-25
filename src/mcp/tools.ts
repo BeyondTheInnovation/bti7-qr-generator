@@ -79,6 +79,26 @@ function buildVCardData(params: {
   };
 }
 
+const styleParams = {
+  width: z.number().optional().default(800).describe("QR image width in pixels"),
+  skin: z
+    .enum(SKIN_NAMES)
+    .optional()
+    .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
+  darkColor: z.string().optional().describe("QR dot color (hex). Overrides skin if both provided."),
+  lightColor: z
+    .string()
+    .optional()
+    .describe("QR background color (hex). Overrides skin if both provided."),
+};
+
+const readOnlyAnnotations = {
+  readOnlyHint: true as const,
+  destructiveHint: false as const,
+  idempotentHint: true as const,
+  openWorldHint: false as const,
+};
+
 const contactParams = {
   firstName: z.string().optional().describe("First name"),
   lastName: z.string().optional().describe("Last name"),
@@ -109,27 +129,9 @@ export function registerTools(server: McpServer) {
     "Generate a QR code image from vCard contact data. Returns a base64-encoded PNG.",
     {
       ...contactParams,
-      width: z.number().optional().default(800).describe("QR image width in pixels"),
-      skin: z
-        .enum(SKIN_NAMES)
-        .optional()
-        .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
-      darkColor: z
-        .string()
-        .optional()
-        .describe("QR dot color (hex). Overrides skin if both provided."),
-      lightColor: z
-        .string()
-        .optional()
-        .describe("QR background color (hex). Overrides skin if both provided."),
+      ...styleParams,
     },
-    {
-      title: "Generate vCard QR Code",
-      readOnlyHint: true,
-      destructiveHint: false,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
+    { title: "Generate vCard QR Code", ...readOnlyAnnotations },
     async (params) => {
       const data = buildVCardData(params);
 
@@ -182,29 +184,6 @@ export function registerTools(server: McpServer) {
       };
     },
   );
-  const styleParams = {
-    width: z.number().optional().default(800).describe("QR image width in pixels"),
-    skin: z
-      .enum(SKIN_NAMES)
-      .optional()
-      .describe("Color preset: classy, elegant, midnight, ocean, sunset, neon, rose, inverted"),
-    darkColor: z
-      .string()
-      .optional()
-      .describe("QR dot color (hex). Overrides skin if both provided."),
-    lightColor: z
-      .string()
-      .optional()
-      .describe("QR background color (hex). Overrides skin if both provided."),
-  };
-
-  const readOnlyAnnotations = {
-    readOnlyHint: true as const,
-    destructiveHint: false as const,
-    idempotentHint: true as const,
-    openWorldHint: false as const,
-  };
-
   server.tool(
     "generate_url_qr",
     "Generate a QR code for a URL or website link. Scanned to open in browser.",

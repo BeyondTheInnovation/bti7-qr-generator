@@ -62,7 +62,7 @@ export function createEmptyAddress(): Address {
   };
 }
 
-function escapeValue(value: string): string {
+export function escapeValue(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
     .replace(/;/g, "\\;")
