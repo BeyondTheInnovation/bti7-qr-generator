@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build && bun run scripts/markdown-twins.ts",
+    "build": "next build && bun run scripts/markdown-twins.ts && bun run scripts/check-routes.ts",
     "start": "bunx wrangler dev",
     "lint": "bun lint --deny-warnings",
     "format": "bun fmt",
