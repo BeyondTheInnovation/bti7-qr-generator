@@ -23,6 +23,7 @@ import {
   encode,
   hasData,
 } from "@/qr-types";
+import { isTooLong } from "@/lib/too-long";
 import {
   type VCardData,
   type PhoneEntry,
@@ -468,6 +469,7 @@ export default function QRGenerator({ type }: { type?: string }) {
   const [style, setStyle] = useState<QRStyle>({ ...defaultStyle });
   const [activeSkin, setActiveSkin] = useState<string | null>("classic");
   const [scrolled, setScrolled] = useState(false);
+  const [tooLong, setTooLong] = useState(false);
   const formScrollRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const qrCode = useRef<QRCodeStyling | null>(null);
@@ -508,6 +510,7 @@ export default function QRGenerator({ type }: { type?: string }) {
         if (!data) {
           qrRef.current!.innerHTML = "";
           qrCode.current = null;
+          setTooLong(false);
           return;
         }
         qrCode.current = new QRCodeStyling({
@@ -541,8 +544,12 @@ export default function QRGenerator({ type }: { type?: string }) {
         });
         qrRef.current!.innerHTML = "";
         qrCode.current.append(qrRef.current!);
+        setTooLong(false);
       } catch (e) {
         console.warn("QR render failed:", e);
+        qrRef.current!.innerHTML = "";
+        qrCode.current = null;
+        setTooLong(isTooLong(e));
       }
     }, 80);
     return () => clearTimeout(timer);
@@ -819,14 +826,24 @@ export default function QRGenerator({ type }: { type?: string }) {
                       Fill in the form to generate a QR code
                     </span>
                   )}
+                  {ready && tooLong && (
+                    <p role="alert" className="px-4 text-center text-sm text-destructive">
+                      Too long for a QR code. Shorten it{style.logo && " or remove the logo"}.
+                    </p>
+                  )}
                 </div>
 
                 {ready && (
                   <div className="flex w-full gap-2">
-                    <Button className="flex-1" onClick={() => downloadQR("png")}>
+                    <Button className="flex-1" onClick={() => downloadQR("png")} disabled={tooLong}>
                       Download PNG
                     </Button>
-                    <Button variant="outline" className="flex-1" onClick={() => downloadQR("svg")}>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => downloadQR("svg")}
+                      disabled={tooLong}
+                    >
                       Download SVG
                     </Button>
                   </div>
