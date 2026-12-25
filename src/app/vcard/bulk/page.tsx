@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getCanonicalURL } from "@/seo";
 import BulkVCard from "@/components/BulkVCard";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
       "Generate QR codes for multiple contacts at once. Paste CSV or JSON data to create vCard QR codes in bulk.",
     images: [{ url: "/vcard/opengraph-image.png", width: 1200, height: 630 }],
   },
+  alternates: { canonical: getCanonicalURL("vcard/bulk") },
 };
 
 export default function BulkVCardPage() {
