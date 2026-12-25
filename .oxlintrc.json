@@ -1,5 +1,4 @@
 {
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "nextjs", "typescript", "jsx-a11y", "import", "unicorn", "oxc"],
   "rules": {
     "react/display-name": "error",

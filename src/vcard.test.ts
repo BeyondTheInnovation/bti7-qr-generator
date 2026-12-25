@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { buildVCard, defaultVCard, hasMinimumData, type VCardData } from "./vcard";
+import * as fc from "fast-check";
+import {
+  buildVCard,
+  createEmptyAddress,
+  defaultVCard,
+  hasMinimumData,
+  type VCardData,
+} from "./vcard";
 
 function card(overrides: Partial<VCardData>): VCardData {
   return { ...defaultVCard, phones: [], emails: [], ...overrides };
@@ -18,6 +25,10 @@ describe("buildVCard", () => {
     expect(out).toContain("FN:Dr. Jane Doe");
     expect(out.at(-1)).toBe("END:VCARD");
     expect(out.at(-2)).toMatch(/^REV:\d{8}T\d{6}Z$/);
+  });
+
+  test("names a company-only card after the company", () => {
+    expect(lines(buildVCard(card({ org: "Acme, Inc" })))).toContain("FN:Acme\\, Inc");
   });
 
   test("escapes semicolons, commas, backslashes and newlines", () => {
@@ -41,14 +52,87 @@ describe("buildVCard", () => {
               state: "IL",
               zip: "62701",
               country: "US",
-              geo: "39.78,-89.65",
             },
           ],
         }),
       ),
     );
     expect(out).toContain("ADR;TYPE=WORK:PO 1;Suite 4;123 Main St;Springfield;IL;62701;US");
-    expect(out).toContain("GEO:39.78,-89.65");
+  });
+
+  test.each([
+    ["39.78,-89.65", "39.78;-89.65"],
+    ["39.78, -89.65", "39.78;-89.65"],
+    ["39.78;-89.65", "39.78;-89.65"],
+  ])("writes the map pin %s as latitude;longitude", (geo, expected) => {
+    const address = { ...createEmptyAddress(), city: "Springfield", geo };
+    const out = lines(buildVCard(card({ firstName: "Jane", addresses: [address] })));
+    expect(out).toContain(`GEO:${expected}`);
+  });
+
+  test("keeps every value on its own line whatever it contains", () => {
+    const character = fc.oneof(
+      fc.constantFrom(..."\r\n\\;,:n"),
+      fc.string({ unit: "grapheme", minLength: 1, maxLength: 1 }),
+    );
+    const text = fc
+      .string({ unit: character, minLength: 1, maxLength: 12 })
+      .filter((value) => value.trim() !== "");
+    const entry = fc.record({ type: text, value: text });
+    const contact = fc.record({
+      firstName: text,
+      lastName: text,
+      prefix: text,
+      suffix: text,
+      org: text,
+      title: text,
+      phones: fc.tuple(entry),
+      emails: fc.tuple(entry),
+      addresses: fc.tuple(
+        fc.record({
+          type: text,
+          street: text,
+          street2: text,
+          city: text,
+          state: text,
+          zip: text,
+          country: text,
+          poBox: text,
+          geo: text,
+        }),
+      ),
+      url: text,
+      note: text,
+    });
+
+    fc.assert(
+      fc.property(contact, (data) => {
+        const out = lines(buildVCard(data));
+        expect(out.map((line) => line.split(/[;:]/)[0])).toEqual([
+          "BEGIN",
+          "VERSION",
+          "N",
+          "FN",
+          "ORG",
+          "TITLE",
+          "TEL",
+          "EMAIL",
+          "ADR",
+          "LABEL",
+          "GEO",
+          "URL",
+          "NOTE",
+          "REV",
+          "END",
+        ]);
+        expect(out.join("")).not.toMatch(/[\r\n]/);
+        const note = out[12].slice("NOTE:".length);
+        expect(note.replace(/\\(.)/g, (_, escaped) => (escaped === "n" ? "\n" : escaped))).toBe(
+          data.note.replace(/\r\n?/g, "\n"),
+        );
+      }),
+      { numRuns: 100 },
+    );
   });
 
   test("separates address label lines with a single escaped newline", () => {

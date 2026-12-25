@@ -70,7 +70,6 @@ export function BlogToC({ headings, variant }: BlogToCProps) {
     );
   }
 
-  // inline — collapsible accordion
   return (
     <nav aria-label="Table of contents" className="mb-8 border border-border overflow-hidden">
       <button

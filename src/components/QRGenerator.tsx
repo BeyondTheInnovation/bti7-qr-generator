@@ -3,9 +3,9 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import QRCodeStyling, {
-  type DotType,
-  type CornerSquareType,
   type CornerDotType,
+  type CornerSquareType,
+  type DotType,
 } from "qr-code-styling";
 import {
   type QRType,
@@ -23,6 +23,9 @@ import {
   encode,
   hasData,
 } from "@/qr-types";
+import { QRStyleControls } from "@/components/QRStyleControls";
+import { type QRGradient, type QRStyle, styleOptions } from "@/lib/qr-style";
+import { isTooLong } from "@/lib/too-long";
 import {
   type VCardData,
   type PhoneEntry,
@@ -32,15 +35,16 @@ import {
   createEmptyAddress,
 } from "@/vcard";
 import { getSEO } from "@/seo";
+import { utf8ByteString } from "@/lib/utf8-byte-string";
 import AddressSearch from "@/components/AddressSearch";
 import LocationPin from "@/components/LocationPin";
+import { createPrintQR } from "@/lib/print-qr";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
 import {
   Select,
   SelectContent,
@@ -48,28 +52,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-// ── QR Style ──
-
-interface QRGradient {
-  type: "linear" | "radial";
-  rotation?: number;
-  colorStops: { offset: number; color: string }[];
-}
-
-interface QRStyle {
-  dotColor: string;
-  bgColor: string;
-  transparentBg: boolean;
-  dotType: DotType;
-  cornerSquareType: CornerSquareType;
-  cornerDotType: CornerDotType;
-  bgRound: number; // 0 to 1 — background border radius
-  logo: string; // base64 data URL or empty
-  logoSize: number; // 0.2 to 0.5
-  logoMargin: number;
-  dotGradient: QRGradient | null;
-}
 
 const defaultStyle: QRStyle = {
   dotColor: "#000000",
@@ -84,28 +66,6 @@ const defaultStyle: QRStyle = {
   logoMargin: 6,
   dotGradient: null,
 };
-
-const dotTypes: { label: string; value: DotType }[] = [
-  { label: "Rounded", value: "rounded" },
-  { label: "Dots", value: "dots" },
-  { label: "Square", value: "square" },
-  { label: "Classy", value: "classy" },
-  { label: "Classy Rounded", value: "classy-rounded" },
-  { label: "Extra Rounded", value: "extra-rounded" },
-];
-
-const cornerSquareTypes: { label: string; value: CornerSquareType }[] = [
-  { label: "Square", value: "square" },
-  { label: "Extra Rounded", value: "extra-rounded" },
-  { label: "Dot", value: "dot" },
-];
-
-const cornerDotTypes: { label: string; value: CornerDotType }[] = [
-  { label: "Square", value: "square" },
-  { label: "Dot", value: "dot" },
-];
-
-// ── Skins ──
 
 type SkinRarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
@@ -159,7 +119,6 @@ const RARITY_STYLES: Record<
 };
 
 const QR_SKINS: QRSkin[] = [
-  // ── Common ──
   {
     id: "classic",
     name: "Classic",
@@ -204,7 +163,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "square",
     bgRound: 0,
   },
-  // ── Uncommon ──
   {
     id: "classy",
     name: "Classy",
@@ -238,7 +196,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "dot",
     bgRound: 0.2,
   },
-  // ── Rare ──
   {
     id: "bronze",
     name: "Bronze",
@@ -281,7 +238,6 @@ const QR_SKINS: QRSkin[] = [
     cornerDotType: "dot",
     bgRound: 0.15,
   },
-  // ── Epic ──
   {
     id: "silver",
     name: "Silver",
@@ -340,7 +296,6 @@ const QR_SKINS: QRSkin[] = [
       ],
     },
   },
-  // ── Legendary ──
   {
     id: "gold",
     name: "Gold",
@@ -380,7 +335,6 @@ function SkinPreview({ skin }: { skin: QRSkin }) {
   const c = s / g;
   const r = c * 0.38;
 
-  // Simplified QR-like pattern
   const cells = [
     [1, 1, 1, 0, 1, 1, 1],
     [1, 0, 1, 0, 1, 0, 1],
@@ -448,8 +402,6 @@ function SkinPreview({ skin }: { skin: QRSkin }) {
   );
 }
 
-// ── App ──
-
 export default function QRGenerator({ type }: { type?: string }) {
   const activeType = (type && QR_TYPES.some((t) => t.id === type) ? type : "url") as QRType;
   const seo = getSEO(type);
@@ -466,11 +418,11 @@ export default function QRGenerator({ type }: { type?: string }) {
   const [style, setStyle] = useState<QRStyle>({ ...defaultStyle });
   const [activeSkin, setActiveSkin] = useState<string | null>("classic");
   const [scrolled, setScrolled] = useState(false);
+  const [tooLong, setTooLong] = useState(false);
   const formScrollRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<HTMLDivElement>(null);
   const qrCode = useRef<QRCodeStyling | null>(null);
 
-  // Reset scroll on route change
   useEffect(() => {
     if (formScrollRef.current) formScrollRef.current.scrollTop = 0;
     setScrolled(false); // eslint-disable-line react-hooks/set-state-in-effect
@@ -497,15 +449,16 @@ export default function QRGenerator({ type }: { type?: string }) {
     }
   }, [activeType, currentData, vcardData]);
 
-  // Render QR — recreate instance on every change for reliable updates
+  // QRCodeStyling.update() merges into the old options, so a removed gradient or logo would stay.
   useEffect(() => {
     if (!qrRef.current) return;
     const timer = setTimeout(() => {
       try {
-        const data = ready && encoded ? encoded : "";
+        const data = ready && encoded ? utf8ByteString(encoded) : "";
         if (!data) {
           qrRef.current!.innerHTML = "";
           qrCode.current = null;
+          setTooLong(false);
           return;
         }
         qrCode.current = new QRCodeStyling({
@@ -513,59 +466,20 @@ export default function QRGenerator({ type }: { type?: string }) {
           height: 220,
           type: "svg",
           data,
-          dotsOptions: {
-            color: style.dotColor,
-            type: style.dotType,
-            ...(style.dotGradient ? { gradient: style.dotGradient } : {}),
-          },
-          backgroundOptions: {
-            color: style.transparentBg ? "transparent" : style.bgColor,
-            round: style.bgRound,
-          },
-          cornersSquareOptions: { type: style.cornerSquareType },
-          cornersDotOptions: { type: style.cornerDotType },
-          qrOptions: { errorCorrectionLevel: style.logo ? "Q" : "M" },
-          ...(style.logo
-            ? {
-                image: style.logo,
-                imageOptions: {
-                  hideBackgroundDots: true,
-                  imageSize: style.logoSize,
-                  margin: style.logoMargin,
-                  crossOrigin: "anonymous",
-                },
-              }
-            : {}),
+          ...styleOptions(style),
         });
         qrRef.current!.innerHTML = "";
         qrCode.current.append(qrRef.current!);
+        setTooLong(false);
       } catch (e) {
         console.warn("QR render failed:", e);
+        qrRef.current!.innerHTML = "";
+        qrCode.current = null;
+        setTooLong(isTooLong(e));
       }
     }, 80);
     return () => clearTimeout(timer);
   }, [encoded, ready, style]);
-
-  // Logo file handler (5MB max)
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      alert("Logo must be under 5MB");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setActiveSkin(null);
-      setStyle((s) => ({ ...s, logo: reader.result as string }));
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const removeLogo = () => {
-    setActiveSkin(null);
-    setStyle((s) => ({ ...s, logo: "" }));
-  };
 
   const applySkin = (skin: QRSkin) => {
     setActiveSkin(skin.id);
@@ -582,10 +496,9 @@ export default function QRGenerator({ type }: { type?: string }) {
     }));
   };
 
-  // Wrap manual style edits to deselect active skin
-  const tweakStyle = (updater: (s: QRStyle) => QRStyle) => {
+  const tweakStyle = (changes: Partial<QRStyle>) => {
     setActiveSkin(null);
-    setStyle(updater);
+    setStyle((s) => ({ ...s, ...changes }));
   };
 
   const updateForm = <T extends object>(type: QRType, updates: Partial<T>) => {
@@ -597,10 +510,12 @@ export default function QRGenerator({ type }: { type?: string }) {
 
   const downloadQR = (format: "png" | "svg") => {
     if (!qrCode.current || !ready) return;
-    qrCode.current.download({ name: `qr_${activeType}`, extension: format });
+    createPrintQR(qrCode.current._options).download({
+      name: `qr_${activeType}`,
+      extension: format,
+    });
   };
 
-  // ── vCard helpers ──
   const updateVCard = (field: keyof VCardData, value: string) =>
     setVcardData((prev) => ({ ...prev, [field]: value }));
 
@@ -632,13 +547,9 @@ export default function QRGenerator({ type }: { type?: string }) {
       return { ...prev, addresses };
     });
 
-  // ── Render ──
-
   return (
     <>
-      {/* Main grid: nav | form | preview */}
       <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr_300px]">
-        {/* ── Left: Type navigation (fixed, no scroll on desktop) ── */}
         <nav
           className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto"
           aria-label="QR code types"
@@ -665,13 +576,11 @@ export default function QRGenerator({ type }: { type?: string }) {
           </div>
         </nav>
 
-        {/* ── Center: Form panel (only scrollable area) ── */}
         <div
           ref={formScrollRef}
           onScroll={handleFormScroll}
           className="border-b border-border lg:border-b-0 lg:border-r border-border overflow-y-auto relative"
         >
-          {/* Sticky form header — collapses description on scroll */}
           <div className="sticky top-0 z-10 bg-background border-b border-border px-6 py-4 transition-all duration-200">
             <div className="flex items-center gap-2.5">
               <span className="text-lg" aria-hidden="true">
@@ -694,7 +603,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Form content */}
           <div className="p-6">
             {activeType === "url" && (
               <URLForm data={formData.url as URLData} onChange={(d) => updateForm("url", d)} />
@@ -796,9 +704,7 @@ export default function QRGenerator({ type }: { type?: string }) {
           </div>
         </div>
 
-        {/* ── Right: Preview + Style (fixed, own scroll) ── */}
         <div className="overflow-y-auto">
-          {/* QR Preview — sticky so it stays visible while scrolling style options */}
           <div className="sticky top-0 z-10 bg-background">
             <div className="border-b border-border px-6 py-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -814,14 +720,24 @@ export default function QRGenerator({ type }: { type?: string }) {
                       Fill in the form to generate a QR code
                     </span>
                   )}
+                  {ready && tooLong && (
+                    <p role="alert" className="px-4 text-center text-sm text-destructive">
+                      Too long for a QR code. Shorten it{style.logo && " or remove the logo"}.
+                    </p>
+                  )}
                 </div>
 
                 {ready && (
                   <div className="flex w-full gap-2">
-                    <Button className="flex-1" onClick={() => downloadQR("png")}>
+                    <Button className="flex-1" onClick={() => downloadQR("png")} disabled={tooLong}>
                       Download PNG
                     </Button>
-                    <Button variant="outline" className="flex-1" onClick={() => downloadQR("svg")}>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => downloadQR("svg")}
+                      disabled={tooLong}
+                    >
                       Download SVG
                     </Button>
                   </div>
@@ -830,7 +746,6 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* ── Skins Belt ── */}
           <div className="border-b border-border px-6 py-3 space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Skins
@@ -867,191 +782,8 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
           </div>
 
-          {/* Style Options */}
-          <div className="border-b border-border px-6 py-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Style
-            </p>
-          </div>
+          <QRStyleControls style={style} onChange={tweakStyle} />
 
-          {/* Colors */}
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-3">
-            <div className="flex gap-4">
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Foreground</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={style.dotColor}
-                    onChange={(e) =>
-                      tweakStyle((s) => ({ ...s, dotColor: e.target.value, dotGradient: null }))
-                    }
-                    className="h-8 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5"
-                  />
-                  <span className="text-xs text-muted-foreground font-mono">{style.dotColor}</span>
-                </div>
-              </div>
-              <div className="flex-1 space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Background</Label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={style.bgColor}
-                    onChange={(e) => tweakStyle((s) => ({ ...s, bgColor: e.target.value }))}
-                    className={`h-8 w-10 cursor-pointer rounded border border-border bg-transparent p-0.5 ${style.transparentBg ? "opacity-40 pointer-events-none" : ""}`}
-                  />
-                  <span className="text-xs text-muted-foreground font-mono">
-                    {style.transparentBg ? "transparent" : style.bgColor}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={style.transparentBg}
-                onChange={(e) => tweakStyle((s) => ({ ...s, transparentBg: e.target.checked }))}
-                className="h-4 w-4 rounded border-border"
-              />
-              <span className="text-xs text-muted-foreground">Transparent background</span>
-            </label>
-          </div>
-
-          {/* Dot Pattern */}
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Dot Pattern</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {dotTypes.map((dt) => (
-                <Button
-                  key={dt.value}
-                  variant={style.dotType === dt.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => tweakStyle((s) => ({ ...s, dotType: dt.value }))}
-                  className="text-xs"
-                >
-                  {dt.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Corner Square */}
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Corner Square</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {cornerSquareTypes.map((ct) => (
-                <Button
-                  key={ct.value}
-                  variant={style.cornerSquareType === ct.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => tweakStyle((s) => ({ ...s, cornerSquareType: ct.value }))}
-                  className="text-xs"
-                >
-                  {ct.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Corner Dot */}
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">Corner Dot</Label>
-            <div className="flex flex-wrap gap-1.5">
-              {cornerDotTypes.map((cd) => (
-                <Button
-                  key={cd.value}
-                  variant={style.cornerDotType === cd.value ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => tweakStyle((s) => ({ ...s, cornerDotType: cd.value }))}
-                  className="text-xs"
-                >
-                  {cd.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          {/* Background Rounding */}
-          <div className="border-b border-dashed border-border px-6 py-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs text-muted-foreground">Frame Rounding</Label>
-              <span className="text-xs text-muted-foreground font-mono">
-                {Math.round(style.bgRound * 100)}%
-              </span>
-            </div>
-            <Slider
-              min={0}
-              max={50}
-              step={1}
-              value={[Math.round(style.bgRound * 100)]}
-              onValueChange={([v]) => tweakStyle((s) => ({ ...s, bgRound: v / 100 }))}
-            />
-          </div>
-
-          {/* Logo */}
-          <div className="border-b border-border px-6 py-4 space-y-3">
-            <Label className="text-xs text-muted-foreground">Center Logo</Label>
-            {style.logo ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <img
-                    src={style.logo}
-                    alt="Logo"
-                    className="h-10 w-10 rounded border border-border object-contain"
-                  />
-                  <Button variant="destructive" size="sm" onClick={removeLogo}>
-                    Remove
-                  </Button>
-                </div>
-                <div className="space-y-3">
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs">Size</Label>
-                      <span className="text-xs text-muted-foreground font-mono">
-                        {Math.round(style.logoSize * 100)}%
-                      </span>
-                    </div>
-                    <Slider
-                      min={15}
-                      max={50}
-                      step={1}
-                      value={[Math.round(style.logoSize * 100)]}
-                      onValueChange={([v]) => tweakStyle((s) => ({ ...s, logoSize: v / 100 }))}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs">Margin</Label>
-                      <span className="text-xs text-muted-foreground font-mono">
-                        {style.logoMargin}px
-                      </span>
-                    </div>
-                    <Slider
-                      min={0}
-                      max={20}
-                      step={1}
-                      value={[style.logoMargin]}
-                      onValueChange={([v]) => tweakStyle((s) => ({ ...s, logoMargin: v }))}
-                    />
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Button variant="outline" size="sm" className="relative" asChild>
-                <label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleLogoUpload}
-                    className="sr-only"
-                  />
-                  Upload Logo
-                </label>
-              </Button>
-            )}
-          </div>
-
-          {/* Raw output */}
           {ready && encoded && (
             <div className="px-6 py-4">
               <details>
@@ -1069,8 +801,6 @@ export default function QRGenerator({ type }: { type?: string }) {
     </>
   );
 }
-
-// ── Simple type forms ──
 
 function URLForm({ data, onChange }: { data: URLData; onChange: (d: Partial<URLData>) => void }) {
   return (
@@ -1462,8 +1192,6 @@ function XProfileForm({
   );
 }
 
-// ── vCard Form (full featured) ──
-
 interface VCardFormProps {
   data: VCardData;
   updateField: (field: keyof VCardData, value: string) => void;
@@ -1495,7 +1223,6 @@ function VCardForm({
 }: VCardFormProps) {
   return (
     <div>
-      {/* Name */}
       <div className="pb-5">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-3">
           Name
@@ -1540,7 +1267,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Organization */}
       <div className="py-5">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-3">
           Organization
@@ -1567,7 +1293,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Phones */}
       <div className="py-5 space-y-3">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Phone</h3>
         {data.phones.map((phone, i) => (
@@ -1608,7 +1333,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Emails */}
       <div className="py-5 space-y-3">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Email</h3>
         {data.emails.map((email, i) => (
@@ -1648,7 +1372,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Addresses */}
       <div className="py-5 space-y-4">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Addresses
@@ -1675,7 +1398,6 @@ function VCardForm({
               </Button>
             </div>
 
-            {/* Address search with autocomplete */}
             <div className="space-y-2">
               <Label>Search Address</Label>
               <AddressSearch onSelect={(fields) => setAddressFields(i, fields)} />
@@ -1757,7 +1479,6 @@ function VCardForm({
 
       <div className="border-t border-dashed border-border" />
 
-      {/* Web & Notes */}
       <div className="pt-5 space-y-4">
         <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Web & Notes
