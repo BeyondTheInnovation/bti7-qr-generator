@@ -1,6 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { getPost, getAllPosts } from "@/lib/blog";
+import { formatPostDate } from "@/lib/blog-date";
 import { extractHeadings, slugify } from "@/lib/toc";
 import { BlogToC } from "@/components/BlogToC";
 import { BlogTag } from "@/components/BlogTag";
@@ -62,14 +63,6 @@ export async function generateMetadata({
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 function nodeToText(children: React.ReactNode): string {
   if (typeof children === "string") return children;
@@ -362,7 +355,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
               <div className="flex items-center gap-2 mb-4 flex-wrap">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Calendar className="size-3" />
-                  {formatDate(post.date)}
+                  {formatPostDate(post.date)}
                 </span>
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Clock className="size-3" />
