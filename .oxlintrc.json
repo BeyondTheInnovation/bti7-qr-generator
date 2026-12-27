@@ -80,6 +80,13 @@
     "typescript/no-wrapper-object-types": "error",
     "typescript/prefer-as-const": "error",
     "typescript/prefer-namespace-keyword": "error",
-    "typescript/triple-slash-reference": "error"
+    "typescript/triple-slash-reference": "error",
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "JSXElement[children.length>0] > JSXOpeningElement > JSXAttribute[name.name='ref'][value.expression.name='qrRef']",
+        "message": "qr-code-styling owns this element. Keep it empty and put the placeholder beside it, or React crashes on removeChild."
+      }
+    ]
   }
 }
