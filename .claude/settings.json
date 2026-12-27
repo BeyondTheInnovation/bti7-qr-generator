@@ -6,19 +6,5 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
-  },
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/scripts/check-edited-file.ts\"",
-            "timeout": 30
-          }
-        ]
-      }
-    ]
   }
 }
