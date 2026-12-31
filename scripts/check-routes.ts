@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { buildUrlList } from "./indexnow";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -8,7 +8,7 @@ const SKIP = new Set(["404.html", "_not-found.html"]);
 
 const pages = (await readdir(OUT, { recursive: true }))
   .filter((file) => file.endsWith(".html") && !SKIP.has(file))
-  .map((file) => `/${file.replace(/(^index)?\.html$/, "")}`)
+  .map((file) => `/${file.replaceAll(sep, "/").replace(/(^index)?\.html$/, "")}`)
   .sort();
 
 const wrangler = Bun.JSONC.parse(await readFile(join(ROOT, "wrangler.jsonc"), "utf8")) as {
