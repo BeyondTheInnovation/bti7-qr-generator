@@ -549,7 +549,7 @@ export default function QRGenerator({ type }: { type?: string }) {
 
   return (
     <>
-      <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr_300px]">
+      <div className="grid grid-cols-1 flex-1 min-h-0 max-lg:overflow-y-auto lg:grid-cols-[200px_1fr_300px]">
         <nav
           className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto"
           aria-label="QR code types"
@@ -579,9 +579,9 @@ export default function QRGenerator({ type }: { type?: string }) {
         <div
           ref={formScrollRef}
           onScroll={handleFormScroll}
-          className="border-b border-border lg:border-b-0 lg:border-r border-border overflow-y-auto relative"
+          className="border-b border-border lg:border-b-0 lg:border-r border-border lg:overflow-y-auto relative"
         >
-          <div className="sticky top-0 z-10 bg-background border-b border-border px-6 py-4 transition-all duration-200">
+          <div className="lg:sticky top-0 z-10 bg-background border-b border-border px-6 py-4 transition-all duration-200">
             <div className="flex items-center gap-2.5">
               <span className="text-lg" aria-hidden="true">
                 {activeQRType.icon}
@@ -704,8 +704,8 @@ export default function QRGenerator({ type }: { type?: string }) {
           </div>
         </div>
 
-        <div className="overflow-y-auto">
-          <div className="sticky top-0 z-10 bg-background">
+        <div className="lg:overflow-y-auto">
+          <div className="lg:sticky top-0 z-10 bg-background">
             <div className="border-b border-border px-6 py-4">
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 Preview
@@ -713,7 +713,7 @@ export default function QRGenerator({ type }: { type?: string }) {
             </div>
             <div className="border-b border-border p-6">
               <div className="flex flex-col items-center gap-4">
-                <div className="relative flex min-h-[220px] items-center justify-center">
+                <div className="relative flex min-h-[220px] w-full items-center justify-center">
                   <div ref={qrRef} className="flex items-center justify-center" />
                   {!ready && (
                     <span className="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-muted-foreground">

@@ -310,9 +310,9 @@ export default function BulkVCard() {
 
   return (
     <>
-      <div className="grid flex-1 min-h-0 lg:grid-cols-[1fr_360px]">
-        <div className="border-b border-border lg:border-b-0 lg:border-r border-border overflow-y-auto">
-          <div className="sticky top-0 z-10 bg-background border-b border-border px-6 py-4">
+      <div className="grid grid-cols-1 flex-1 min-h-0 max-lg:overflow-y-auto lg:grid-cols-[1fr_360px]">
+        <div className="border-b border-border lg:border-b-0 lg:border-r border-border lg:overflow-y-auto">
+          <div className="lg:sticky top-0 z-10 bg-background border-b border-border px-6 py-4">
             <div className="flex items-center gap-2.5">
               <span className="text-lg" aria-hidden="true">
                 👥
@@ -531,7 +531,7 @@ export default function BulkVCard() {
           </div>
         </div>
 
-        <div className="overflow-y-auto">
+        <div className="lg:overflow-y-auto">
           <div className="border-b border-border px-6 py-4">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Preview {contacts.length > 0 && `(${contacts[0].firstName || contacts[0].org})`}

@@ -88,7 +88,7 @@ function McpPopover() {
         </TooltipTrigger>
         <TooltipContent side="bottom">AI integration via Model Context Protocol</TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-96">
+      <PopoverContent align="end" className="w-96 max-w-(--radix-popover-content-available-width)">
         <PopoverHeader>
           <PopoverTitle className="flex items-center gap-2">
             <Plug className="size-3.5 text-muted-foreground" />
@@ -147,7 +147,7 @@ export function SiteNav() {
       <nav className="flex items-center gap-2">
         <CliPopover />
         <McpPopover />
-        <span className="h-4 w-px bg-border mx-1" aria-hidden="true" />
+        <span className="h-4 w-px bg-border mx-1 max-sm:hidden" aria-hidden="true" />
         <Link
           href="/blog"
           className={`inline-flex items-center gap-1.5 text-sm transition-colors ${

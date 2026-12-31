@@ -73,7 +73,7 @@ export function BlogGrid({ posts }: { posts: BlogPostMeta[] }) {
   }
 
   return (
-    <div className="grid flex-1 min-h-0 lg:grid-cols-[200px_1fr]">
+    <div className="grid grid-cols-1 flex-1 min-h-0 lg:grid-cols-[200px_1fr]">
       <nav
         className="border-b border-border lg:border-b-0 lg:border-r border-border shrink-0 lg:overflow-y-auto"
         aria-label="Blog tags"

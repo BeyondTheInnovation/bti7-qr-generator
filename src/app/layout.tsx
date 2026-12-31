@@ -65,7 +65,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     >
                       <span className="hand-underline">Free</span> QR Code Generator
                     </Link>
-                    <span className="h-4 w-px bg-border" aria-hidden="true" />
+                    <span className="h-4 w-px bg-border max-sm:hidden" aria-hidden="true" />
                     <GitHubBadge />
                   </div>
                   <SiteNav />
