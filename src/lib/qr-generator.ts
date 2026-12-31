@@ -20,23 +20,32 @@ const defaults: Required<QROptions> = {
   lightColor: "#ffffff",
 };
 
-export async function generateQRBuffer(data: VCardData, opts: QROptions = {}): Promise<Buffer> {
-  if (!hasMinimumData(data)) {
-    throw new Error("Need at least a first name, last name, or organization");
+// The largest code, version 40 at level L, holds 7089 digits and fewer of any other character.
+const maxLength = 7089;
+
+async function toPng(content: string, opts: QROptions): Promise<Buffer> {
+  if (content.length > maxLength) {
+    throw new Error(
+      `Content is ${content.length} characters long, a QR code holds at most ${maxLength}`,
+    );
   }
 
   const o = { ...defaults, ...opts };
-  const vcard = buildVCard(data);
-
-  const buffer = await toBuffer(vcard, {
+  return toBuffer(content, {
     type: "png",
     width: o.width,
     margin: o.margin,
     errorCorrectionLevel: o.errorCorrectionLevel,
     color: { dark: o.darkColor, light: o.lightColor },
   });
+}
 
-  return buffer;
+export async function generateQRBuffer(data: VCardData, opts: QROptions = {}): Promise<Buffer> {
+  if (!hasMinimumData(data)) {
+    throw new Error("Need at least a first name, last name, or organization");
+  }
+
+  return toPng(buildVCard(data), opts);
 }
 
 export async function generateQRBase64(data: VCardData, opts: QROptions = {}): Promise<string> {
@@ -58,14 +67,7 @@ export async function generateQRFromStringBase64(
   content: string,
   opts: QROptions = {},
 ): Promise<string> {
-  const o = { ...defaults, ...opts };
-  const buffer = await toBuffer(content, {
-    type: "png",
-    width: o.width,
-    margin: o.margin,
-    errorCorrectionLevel: o.errorCorrectionLevel,
-    color: { dark: o.darkColor, light: o.lightColor },
-  });
+  const buffer = await toPng(content, opts);
   return buffer.toString("base64");
 }
 

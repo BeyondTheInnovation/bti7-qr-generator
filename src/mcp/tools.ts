@@ -9,6 +9,17 @@ import {
 import { encode } from "../qr-types";
 import { SKIN_NAMES, resolveColors } from "../skins";
 
+const widthRule = "Width must be a whole number from 100 to 2000";
+
+export const widthSchema = z
+  .number()
+  .int(widthRule)
+  .min(100, widthRule)
+  .max(2000, widthRule)
+  .optional()
+  .default(800)
+  .describe("QR image width in pixels, from 100 to 2000");
+
 const AddressSchema = z.object({
   type: z.enum(["WORK", "HOME"]).default("WORK"),
   street: z.string().default(""),
@@ -80,7 +91,7 @@ function buildVCardData(params: {
 }
 
 const styleParams = {
-  width: z.number().optional().default(800).describe("QR image width in pixels"),
+  width: widthSchema,
   skin: z
     .enum(SKIN_NAMES)
     .optional()

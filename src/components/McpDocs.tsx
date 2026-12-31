@@ -231,7 +231,7 @@ export default function McpDocs() {
                     <tr className="border-b border-[var(--border)]">
                       <td className="py-2 pr-4 font-mono text-xs">width</td>
                       <td className="py-2 pr-4">number?</td>
-                      <td className="py-2">Image width in pixels (default: 800)</td>
+                      <td className="py-2">Image width in pixels, 100 to 2000 (default: 800)</td>
                     </tr>
                     <tr className="border-b border-[var(--border)]">
                       <td className="py-2 pr-4 font-mono text-xs">darkColor</td>
@@ -276,7 +276,8 @@ export default function McpDocs() {
               <h3 className="text-base font-semibold mb-1">All QR Tools</h3>
               <p className="text-sm text-[var(--muted-foreground)] mb-4">
                 All QR tools below also accept optional styling parameters:{" "}
-                <code className="text-xs bg-[var(--muted)] px-1">width</code> (number, default 800),{" "}
+                <code className="text-xs bg-[var(--muted)] px-1">width</code> (number from 100 to
+                2000, default 800),{" "}
                 <code className="text-xs bg-[var(--muted)] px-1">darkColor</code> (hex string), and{" "}
                 <code className="text-xs bg-[var(--muted)] px-1">lightColor</code> (hex string).
                 Each returns a base64-encoded PNG image.
